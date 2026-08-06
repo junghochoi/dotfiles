@@ -1,8 +1,12 @@
 local o = vim.o
 local d = vim.diagnostic
 local cmd = vim.cmd
-local fn = vim.fn
+-- local fn = vim.fn
 local opt = vim.opt
+
+
+-- Obsidian Config
+opt.conceallevel = 1
 
 -- vim.cmd('source /usr/share/vim/google/google.vim')
 opt.termguicolors = true -- required for bufferline.nvim to work

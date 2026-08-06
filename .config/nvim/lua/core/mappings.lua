@@ -11,7 +11,8 @@ map({ "n", "v" }, "L", "5l")
 map({ "n", "v" }, "H", "5h")
 
 map("n", "<leader>rn", vim.lsp.buf.rename, { desc = "Rename Symbol" })
-map("n", "<leader>bp", custom_funcs.copy_google3_path, { desc = "Copy google3 path to clipboard" })
+map("n", "<leader>bp", custom_funcs.copy_blaze_build_path, { desc = "Copy blaze build path to clipboard" })
+map("n", "<leader>bf", custom_funcs.copy_google3_file_path, { desc = "Copy google3 path to clipboard" })
 
 
 --neo-tree
@@ -70,19 +71,6 @@ map("n", "<leader>th", function() vim.lsp.buf.hover({ border = "rounded" }) end,
 map('n', '<leader>ca', vim.lsp.buf.code_action, { desc = "LSP code action" })
 
 
--- cider-agent nvim
-local agent = require("cider-agent")
-agent.setup({ server_name = "ciderlsp" })
-map({ "n", "v" }, "<leader>cc", function()
-  vim.ui.input({ prompt = "Cider Chat: " .. agent.refs() .. "\n" }, agent.chat)
-end, { desc = "[C]ider [C]chat" })
-map({ "n", "v" }, "<leader>ce", function()
-  vim.ui.input({ prompt = "Cider Edit: " .. agent.refs() .. "\n" }, agent.simple_coding)
-end, { desc = "[C]ider [E]edit" })
-map({ "n", "v" }, "<leader>cE", function()
-  vim.ui.input({ prompt = "Cider Complex Tasks: " .. agent.refs() .. "\n" }, agent.complex_task)
-end, { desc = "[C]ider Compl[E]x" })
---
 --
 
 

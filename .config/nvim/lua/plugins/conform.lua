@@ -44,7 +44,7 @@ return {
       java            = { "google-java-format" },
       kotlin          = { "ktfmt" },
       jslayout        = { "jslfmt" },
-      markdown        = { "mdformat" },
+      -- markdown        = { "mdformat" },
       ncl             = { "nclfmt" },
       python          = function(bufnr)
         if string.match(vim.api.nvim_buf_get_name(bufnr), "%.cfg$") then

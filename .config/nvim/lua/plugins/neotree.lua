@@ -11,11 +11,11 @@ return {
   ---@module "neo-tree"
   ---@type neotree.Config?
   opts = {
-    window = {
-      mappings = {
-        ["<cr>"] = "noop"
-      }
-    },
+    -- window = {
+    --   mappings = {
+    --     ["<cr>"] = "noop"
+    --   }
+    -- },
     filesystem = {
       follow_current_file = {
         enabled = true, -- This will find and focus the file in the active buffer every time

@@ -11,7 +11,7 @@ return {
 
 	-- Run the configuration function when Neovim starts.
 	config = function()
-    require("tree-sitter-cpp-google").setup()
+    -- require("tree-sitter-cpp-google").setup()
 		local configs = require("nvim-treesitter.configs")
 
 		configs.setup({
