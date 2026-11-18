@@ -6,7 +6,7 @@ local opt = vim.opt
 
 
 -- Obsidian Config
-opt.conceallevel = 1
+opt.conceallevel = 2
 
 -- vim.cmd('source /usr/share/vim/google/google.vim')
 opt.termguicolors = true -- required for bufferline.nvim to work

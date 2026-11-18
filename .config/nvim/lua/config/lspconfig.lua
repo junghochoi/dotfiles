@@ -82,6 +82,7 @@ vim.lsp.enable({ "ciderlsp" })
 
 vim.lsp.config("clangd", {
   cmd = {"clangd"},
+  -- cmd = {"clangd", "--no-blaze_cache_compile_commands"},
   root_dir = vim.fs.root(vim.api.nvim_get_current_buf(), ".citc"),
   capabilities = capabilities
 })

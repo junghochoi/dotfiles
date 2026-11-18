@@ -25,6 +25,8 @@ return {
 				"json",
 				"html",
 				"css",
+				"markdown",
+				"markdown_inline",
 			},
 
 			-- Install parsers synchronously (recommended).
@@ -33,7 +35,7 @@ return {
 			-- Enable the Tree-sitter modules you want:
 			highlight = {
 				enable = true, -- Enables syntax highlighting
-        additional_vim_regex_highlighting = true
+				additional_vim_regex_highlighting = false,
 			},
 			-- indent = {
 			-- 	enable = true, -- Enables smart indentation

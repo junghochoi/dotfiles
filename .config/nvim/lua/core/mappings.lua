@@ -13,6 +13,7 @@ map({ "n", "v" }, "H", "5h")
 map("n", "<leader>rn", vim.lsp.buf.rename, { desc = "Rename Symbol" })
 map("n", "<leader>bp", custom_funcs.copy_blaze_build_path, { desc = "Copy blaze build path to clipboard" })
 map("n", "<leader>bf", custom_funcs.copy_google3_file_path, { desc = "Copy google3 path to clipboard" })
+map("n", "<leader>br", custom_funcs.copy_relative_path, { desc = "Copy google3 path to clipboard" })
 
 
 --neo-tree
