@@ -2,7 +2,18 @@ local api = vim.api
 local config = require("commit-history.config")
 local util = require("commit-history.util")
 
+local WDIR = require("commit-history.model").WDIR
 local ns = api.nvim_create_namespace("commit-history-panel")
+
+local STATUS_HL = {
+  A = "CommitHistoryStatusA",
+  M = "CommitHistoryStatusM",
+  D = "CommitHistoryStatusD",
+  R = "CommitHistoryStatusR",
+  C = "CommitHistoryStatusC",
+  U = "CommitHistoryStatusConflict",
+  ["?"] = "CommitHistoryStatusUntracked",
+}
 
 local Line = {}
 Line.__index = Line
@@ -57,6 +68,11 @@ function M.new(view)
   return self
 end
 
+function Panel:_file_index_at_cursor()
+  local row = self:row_at_cursor()
+  return (row and row.type == "file") and row.index or nil
+end
+
 function Panel:_keymaps()
   local km = config.options.keymaps
   local view = self.view
@@ -93,11 +109,41 @@ function Panel:_keymaps()
     end
   end, "Commit details")
   map("n", km.open_file, function()
-    local row = self:row_at_cursor()
-    if row and row.type == "file" then
-      view:open_in_previous_tab(row.index)
+    local idx = self:_file_index_at_cursor()
+    if idx then
+      view:open_in_previous_tab(idx)
     end
   end, "Open file in the previous tab")
+  map("n", km.toggle_resolve, function()
+    view:toggle_resolve(self:_file_index_at_cursor())
+  end, "Mark or unmark conflict resolved")
+  map("n", km.cycle_layout, function()
+    view:cycle_layout()
+  end, "Cycle merge layout")
+  map("n", km.toggle_unified, function()
+    view:toggle_unified()
+  end, "Toggle unified diff")
+  map("n", km.next_conflict, function()
+    view:jump_conflict(1, self:_file_index_at_cursor())
+  end, "Next conflict")
+  map("n", km.prev_conflict, function()
+    view:jump_conflict(-1, self:_file_index_at_cursor())
+  end, "Previous conflict")
+  map("n", km.conflict_ours_all, function()
+    view:choose_all_conflicts("ours", self:_file_index_at_cursor())
+  end, "Choose OURS for whole file")
+  map("n", km.conflict_theirs_all, function()
+    view:choose_all_conflicts("theirs", self:_file_index_at_cursor())
+  end, "Choose THEIRS for whole file")
+  map("n", km.conflict_base_all, function()
+    view:choose_all_conflicts("base", self:_file_index_at_cursor())
+  end, "Choose BASE for whole file")
+  map("n", km.conflict_all_all, function()
+    view:choose_all_conflicts("all", self:_file_index_at_cursor())
+  end, "Choose all sides for whole file")
+  map("n", km.conflict_none_all, function()
+    view:choose_all_conflicts("none", self:_file_index_at_cursor())
+  end, "Delete all conflicts in file")
   map("n", km.help, function()
     view:help()
   end, "Help")
@@ -119,7 +165,8 @@ function Panel:on_select()
   if row.type == "node" then
     local node = self.view.model and self.view.model.nodes[row.id]
     if node and node.kind == "base" then
-      util.notify("That's the Piper base of the stack; select a commit or Local changes above it")
+      local above = self.view.model.nodes[WDIR] and "a commit or Local changes" or "a commit"
+      util.notify("That's the Piper base of the stack; select " .. above .. " above it")
       return
     end
     self.view:select({ row.id })
@@ -134,15 +181,21 @@ function Panel:on_select_visual()
     l1, l2 = l2, l1
   end
   api.nvim_feedkeys(api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
-  local ids = {}
+  local model = self.view.model
+  if not model then
+    return
+  end
+  local top, bottom
   for lnum = l1, l2 do
     local row = self.rows[lnum]
-    if row and row.type == "node" then
-      ids[#ids + 1] = row.id
+    local node = row and row.type == "node" and model.nodes[row.id]
+    if node and node.kind ~= "base" then
+      top = top or row.id
+      bottom = row.id
     end
   end
-  if #ids > 0 then
-    self.view:select(ids)
+  if top then
+    self.view:select_range(top, bottom)
   end
 end
 
@@ -179,6 +232,10 @@ function Panel:_node_glyph(node)
     return icons.base, "CommitHistoryBase"
   elseif node.id == self.view.model.current then
     return icons.current, "CommitHistoryCurrent"
+  elseif node.commit.obsolete then
+    return icons.obsolete, "CommitHistoryObsolete"
+  elseif node.commit.orphan then
+    return icons.orphan, "CommitHistoryOrphan"
   end
   return icons.commit, "CommitHistoryCommit"
 end
@@ -186,21 +243,40 @@ end
 function Panel:_node_text(l, node, width, selected)
   local icons = config.options.icons
   local right = new_line()
+  local function badge(text, hl)
+    right:add((right.len > 0 and " " or "") .. text, hl)
+  end
   local title, title_hl
   if node.kind == "wdir" then
     local n = #node.changes
+    local unresolved = self.view.model.state.unresolved_count
     title = "Local changes"
     title_hl = n > 0 and "CommitHistoryLocal" or "CommitHistoryDim"
-    right:add(n > 0 and util.plural(n, "file") or "clean", "CommitHistoryDim")
+    if unresolved > 0 then
+      badge(unresolved .. " unresolved", "CommitHistoryStatusConflict")
+      badge("·", "CommitHistoryDim")
+    end
+    badge(n > 0 and util.plural(n, "file") or "clean", "CommitHistoryDim")
   elseif node.kind == "base" then
     title = node.base.label
     title_hl = "CommitHistoryBase"
   else
     local c = node.commit
     title = c.title ~= "" and c.title or c.id:sub(1, 12)
-    title_hl = selected and "CommitHistorySelectedTitle" or nil
-    local function badge(text, hl)
-      right:add((right.len > 0 and " " or "") .. text, hl)
+    title_hl = selected and "CommitHistorySelectedTitle" or (c.obsolete and "CommitHistoryObsolete" or nil)
+    if c.obsolete then
+      badge("obsolete", "CommitHistoryObsolete")
+    elseif c.orphan then
+      badge("orphan", "CommitHistoryOrphan")
+    end
+    if c.conflict then
+      badge("conflict", "CommitHistoryStatusConflict")
+    end
+    if #node.changes == 0 then
+      badge("empty", "CommitHistoryDim")
+    end
+    if c.badges.upload then
+      badge(icons.upload, "CommitHistoryUpload")
     end
     if c.badges.lgtm then
       badge(icons.lgtm, "CommitHistoryLgtm")
@@ -255,46 +331,88 @@ function Panel:_render_commits(push, width)
   end
 end
 
+function Panel:_render_file_row(push, width, i, entry)
+  local view = self.view
+  local icons = config.options.icons
+  local l = new_line()
+  local active = view.active == i
+  l:add(active and icons.active_file or " ", active and "CommitHistorySelected" or nil)
+  l:add(" ")
+  local letter = entry.conflict and "U" or entry.status
+  l:add(letter, STATUS_HL[letter])
+  l:add(" ")
+  local dir, name = util.split_path(view:display_path(entry.path))
+  l:add(util.truncate(name, math.max(width - l.w - 1, 4)), active and "CommitHistorySelectedTitle" or nil)
+  if entry.conflict then
+    local ccount = view:conflict_count(entry.path)
+    if ccount == nil then
+      l:add(" !", "CommitHistoryConflictCount")
+    elseif ccount > 0 then
+      l:add(" " .. tostring(ccount), "CommitHistoryConflictCount")
+    else
+      l:add(" " .. icons.lgtm, "CommitHistoryLgtm")
+    end
+  elseif entry.resolved then
+    l:add(" " .. icons.lgtm, "CommitHistoryLgtm")
+  end
+  local rest = width - l.w - 1
+  if entry.source and rest > 4 then
+    local source = view:display_path(entry.source)
+    local source_dir, source_name = util.split_path(source)
+    l:add(util.truncate(" ← " .. (source_dir == dir and source_name or source), rest), "CommitHistoryDim")
+    rest = width - l.w - 1
+  end
+  if dir ~= "" and rest > 6 then
+    l:add("  ")
+    l:add(util.truncate_left(dir, rest - 2), "CommitHistoryFileDir")
+  end
+  push(l, { type = "file", index = i })
+end
+
+local function section_header(title, hl, summary, total, width)
+  local header = new_line():add(" " .. title, hl)
+  local count = string.format(" (%d)", total)
+  header:add(" · ", "CommitHistoryDim")
+  header:add(util.truncate(summary, math.max(width - header.w - util.width(count) - 1, 4)))
+  header:add(count, "CommitHistoryDim")
+  return header
+end
+
 function Panel:_render_files(push, width)
   local view = self.view
   local sel = view.selection
-  local icons = config.options.icons
-  local header = new_line():add(" Files", "CommitHistorySection")
   if not sel then
-    push(header, { type = "section" })
+    push(new_line():add(" Files", "CommitHistorySection"), { type = "section" })
     push(new_line():add("   Select a commit with " .. (config.options.keymaps.select or "<CR>"), "CommitHistoryDim"))
     return
   end
-  local count = string.format(" (%d)", #sel.files)
-  header:add(" · ", "CommitHistoryDim")
-  header:add(util.truncate(view:selection_summary(), math.max(width - header.w - util.width(count) - 1, 4)))
-  header:add(count, "CommitHistoryDim")
-  push(header, { type = "section" })
-  if #sel.files == 0 then
-    push(new_line():add("   No changes", "CommitHistoryDim"))
-    return
-  end
+  local summary = view:selection_summary()
+  local conflicts, changes = {}, {}
   for i, entry in ipairs(sel.files) do
-    local l = new_line()
-    local active = view.active == i
-    l:add(active and icons.active_file or " ", active and "CommitHistorySelected" or nil)
-    l:add(" ")
-    l:add(entry.status, "CommitHistoryStatus" .. (entry.status == "?" and "U" or entry.status))
-    l:add(" ")
-    local dir, name = util.split_path(view:display_path(entry.path))
-    l:add(util.truncate(name, math.max(width - l.w - 1, 4)), active and "CommitHistorySelectedTitle" or nil)
-    local rest = width - l.w - 1
-    if entry.source and rest > 4 then
-      local source = view:display_path(entry.source)
-      local source_dir, source_name = util.split_path(source)
-      l:add(util.truncate(" ← " .. (source_dir == dir and source_name or source), rest), "CommitHistoryDim")
-      rest = width - l.w - 1
+    if entry.conflict then
+      conflicts[#conflicts + 1] = { index = i, entry = entry }
+    else
+      changes[#changes + 1] = { index = i, entry = entry }
     end
-    if dir ~= "" and rest > 6 then
-      l:add("  ")
-      l:add(util.truncate_left(dir, rest - 2), "CommitHistoryFileDir")
+  end
+  if #conflicts > 0 then
+    push(section_header("Conflicts", "CommitHistoryStatusConflict", summary, #conflicts, width), { type = "section" })
+    for _, item in ipairs(conflicts) do
+      self:_render_file_row(push, width, item.index, item.entry)
     end
-    push(l, { type = "file", index = i })
+    if #changes > 0 then
+      push(new_line())
+    end
+  end
+  if #changes > 0 or #conflicts == 0 then
+    push(section_header("Files", "CommitHistorySection", summary, #changes, width), { type = "section" })
+    if #changes == 0 then
+      push(new_line():add("   No changes", "CommitHistoryDim"))
+      return
+    end
+    for _, item in ipairs(changes) do
+      self:_render_file_row(push, width, item.index, item.entry)
+    end
   end
 end
 
@@ -322,6 +440,17 @@ function Panel:render()
       push(new_line():add(" Loading…", "CommitHistoryDim"))
     end
   else
+    local state = view.model.state
+    if state.label then
+      local detail = state.unresolved_count > 0 and util.plural(state.unresolved_count, "unresolved file")
+        or "conflicts resolved"
+      local icon = config.options.icons.warning
+      push(new_line():add(" " .. util.truncate(icon .. " " .. state.label .. " · " .. detail, width - 2), "CommitHistoryBanner"))
+      if state.hint then
+        push(new_line():add("   " .. util.truncate(state.hint, width - 4), "CommitHistoryDim"))
+      end
+      push(new_line())
+    end
     if view.common ~= "" then
       push(new_line():add(" " .. util.truncate_left(view.common .. "/", width - 2), "CommitHistoryDim"))
       push(new_line())

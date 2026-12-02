@@ -61,20 +61,55 @@ vim.lsp.config("lua_ls", {
 })
 vim.lsp.enable(servers)
 
+-- Neovim never restarts a crashed server (lsp.log shows ciderlsp dying with
+-- SIGBUS overnight, around when binfs swaps in the daily release).
+local function restart_on_crash(name)
+  local crashes = {}
+  return function(code, signal, client_id)
+    local client = vim.lsp.get_client_by_id(client_id)
+    local stopping = client and client._is_stopping
+    vim.schedule(function()
+      if stopping or vim.v.exiting ~= vim.NIL or (code == 0 and (signal == 0 or signal == 15)) then
+        return
+      end
+      local now = vim.uv.now()
+      crashes = vim.tbl_filter(function(t)
+        return now - t < 10 * 60 * 1000
+      end, crashes)
+      if #crashes >= 3 then
+        vim.notify(name .. " keeps crashing; restart it with :LspStart " .. name, vim.log.levels.ERROR)
+        return
+      end
+      table.insert(crashes, now)
+      vim.notify(("%s exited (code %d, signal %d); restarting"):format(name, code, signal), vim.log.levels.WARN)
+      vim.defer_fn(function()
+        vim.lsp.enable(name)
+      end, 1000)
+    end)
+  end
+end
+
 vim.lsp.config("ciderlsp", {
-  cmd = { "/google/bin/releases/cider/ciderlsp/ciderlsp", "--tooltag=nvim-lsp", "--noforward_sync_responses" },
+  cmd = {
+    "/google/bin/releases/cider/ciderlsp/ciderlsp",
+    "--tooltag=nvim-lsp",
+    "--noforward_sync_responses",
+    -- Go syntax errors are dropped unless this flag is set (not rolled out in Cider's config).
+    "--request_options=enable:go_diags_syntax_problem_jungle",
+  },
   -- Use local clangd for cpp files
   -- filetypes = { "c", "cpp", "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
   filetypes = {"sh", "gcl",  "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
   offset_encoding = "utf-8",
-  -- root_dir = function(bufnr)
-  --   return vim.fs.root(bufnr, { ".citc" })
-  -- end,
-  -- root_dir = function(fname)
-  --   -- Look for .citc starting from the current file's directory
-  --   return vim.fs.root(fname, ".citc")
-  -- end,
-  root_dir = vim.fs.root(vim.api.nvim_get_current_buf(), ".citc"),
+  -- Same as google3/devtools/cider/ciderlsp/neovim/ciderlsp.lua: one client for
+  -- every CitC workspace, evaluated per buffer instead of once at startup.
+  root_dir = function(bufnr, on_dir)
+    local fname = vim.api.nvim_buf_get_name(bufnr)
+    if vim.startswith(fname, "/google/src/cloud/") or vim.startswith(fname, "/google/cog/cloud/") then
+      on_dir("/google")
+    end
+  end,
+  on_exit = restart_on_crash("ciderlsp"),
   settings = {},
 })
 vim.lsp.enable({ "ciderlsp" })
@@ -83,7 +118,8 @@ vim.lsp.enable({ "ciderlsp" })
 vim.lsp.config("clangd", {
   cmd = {"clangd"},
   -- cmd = {"clangd", "--no-blaze_cache_compile_commands"},
-  root_dir = vim.fs.root(vim.api.nvim_get_current_buf(), ".citc"),
-  capabilities = capabilities
+  root_markers = { ".citc", "compile_commands.json", "compile_flags.txt", ".clangd", ".git" },
+  capabilities = capabilities,
+  on_exit = restart_on_crash("clangd"),
 })
 vim.lsp.enable({ "clangd" })

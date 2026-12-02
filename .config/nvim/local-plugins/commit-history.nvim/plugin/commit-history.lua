@@ -5,4 +5,4 @@ vim.g.loaded_commit_history = true
 
 vim.api.nvim_create_user_command("CommitHistoryView", function()
   require("commit-history").open()
-end, { desc = "Browse the commit stack and local changes as diffs" })
+end, { desc = "Browse the commit stack and local changes as diffs, or refresh the open view" })

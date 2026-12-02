@@ -1,5 +1,6 @@
 local api = vim.api
 local config = require("commit-history.config")
+local conflict = require("commit-history.conflict")
 local util = require("commit-history.util")
 local vcs = require("commit-history.vcs")
 local job = require("commit-history.job")
@@ -29,27 +30,64 @@ local function start_dir()
 end
 
 local function side_key(side)
+  if not side then
+    return "nil"
+  end
   return side.kind .. ":" .. (side.rev or "") .. ":" .. (side.path or "")
+end
+
+local function merge_key(msides)
+  if msides.mode == "snapshot" then
+    return "merge:snapshot:" .. side_key(msides.local_side) .. "|" .. side_key(msides.snapshot)
+  end
+  return "merge:blobs:"
+    .. side_key(msides.ours)
+    .. "|"
+    .. side_key(msides.local_side)
+    .. "|"
+    .. side_key(msides.theirs)
+    .. "|"
+    .. side_key(msides.base)
+end
+
+local function current_view()
+  local tab = api.nvim_get_current_tabpage()
+  for _, view in pairs(M.views) do
+    if view.tab == tab and view:valid() then
+      return view
+    end
+  end
 end
 
 function M.open()
   highlights.setup()
   job.max_jobs = config.options.max_jobs
+  local current = current_view()
+  if current then
+    current:reload()
+    return current
+  end
   local dir = start_dir()
   local adapter = vcs.detect(dir)
   if not adapter then
-    util.notify("No Fig repository found at " .. dir, WARN)
+    util.notify("No Fig or jj repository found at " .. dir, WARN)
     return nil
   end
   for _, view in pairs(M.views) do
     if view.root == adapter.root and view:valid() then
-      api.nvim_set_current_tabpage(view.tab)
       view:reload()
+      api.nvim_set_current_tabpage(view.tab)
       return view
     end
   end
   next_id = next_id + 1
-  local self = setmetatable({ id = next_id, adapter = adapter, root = adapter.root, common = "" }, View)
+  local self = setmetatable({
+    id = next_id,
+    adapter = adapter,
+    root = adapter.root,
+    common = "",
+    conflict_counts = {},
+  }, View)
   M.views[self.id] = self
   self.store = Store.new(adapter, config.options.cache.dir)
   self:_layout()
@@ -126,8 +164,11 @@ function View:_autocmds()
   api.nvim_create_autocmd("WinClosed", {
     group = group,
     callback = function(ev)
+      if self.diff and self.diff.rebuilding then
+        return
+      end
       local win = tonumber(ev.match)
-      if win == self.panel_win or win == self.before_win or win == self.after_win then
+      if win == self.panel_win or (self.diff and self.diff:is_pane(win)) then
         vim.schedule(function()
           self:close()
         end)
@@ -168,8 +209,8 @@ function View:valid()
   return not self.closed
     and api.nvim_tabpage_is_valid(self.tab)
     and api.nvim_win_is_valid(self.panel_win)
-    and api.nvim_win_is_valid(self.before_win)
-    and api.nvim_win_is_valid(self.after_win)
+    and self.diff ~= nil
+    and self.diff:valid()
 end
 
 function View:reload()
@@ -182,7 +223,7 @@ function View:reload()
   end
   self.loading = true
   self.last_reload = vim.uv.now()
-  local data, changes, err
+  local data, changes, state, err
   local pending = 2
   local function done()
     pending = pending - 1
@@ -197,7 +238,7 @@ function View:reload()
     if err then
       self.panel:render()
     else
-      self:_apply(data, changes)
+      self:_apply(data, changes, state)
     end
     if self.reload_queued then
       self.reload_queued = false
@@ -209,9 +250,9 @@ function View:reload()
     data = d
     done()
   end)
-  self.adapter:status(function(e, c)
+  self.adapter:status(function(e, c, s)
     err = err or e
-    changes = c
+    changes, state = c, s
     done()
   end)
 end
@@ -237,17 +278,21 @@ function View:refresh_status()
   if self.closed or not self.data then
     return
   end
+  if self.data.working_copy then
+    return self:reload()
+  end
   if self.loading then
     self.reload_queued = true
     return
   end
-  self.adapter:status(function(err, changes)
+  self.adapter:status(function(err, changes, state)
     if err or not self:valid() then
       return
     end
+    self.diff:sync()
     local active_path = self:_active_path()
     local chain = self.selection and self.selection.chain
-    self:_set_model(Model.new(self.data, changes))
+    self:_set_model(Model.new(self.data, changes, state))
     self:_select(chain or self:_default_selection(), { keep_path = active_path, preserve = chain ~= nil })
     self:_prefetch()
   end)
@@ -255,14 +300,25 @@ end
 
 function View:_set_model(model)
   self.model = model
-  self.common = util.common_dir(model:all_paths())
 end
 
-function View:_apply(data, changes)
+local function selection_common(files)
+  local paths = {}
+  for _, f in ipairs(files) do
+    paths[#paths + 1] = f.path
+    if f.source then
+      paths[#paths + 1] = f.source
+    end
+  end
+  return util.common_dir(paths)
+end
+
+function View:_apply(data, changes, state)
+  self.diff:sync()
   local old_model, old_sel = self.model, self.selection
   local active_path = self:_active_path()
   self.data = data
-  self:_set_model(Model.new(data, changes))
+  self:_set_model(Model.new(data, changes, state))
   local ids = old_sel and old_model and self:_remap(old_model, old_sel.chain)
   if ids then
     self:_select(ids, { keep_path = active_path, preserve = true })
@@ -297,20 +353,58 @@ end
 
 function View:_default_selection()
   local model = self.model
-  if #model.nodes[WDIR].changes > 0 then
+  local wdir = model.nodes[WDIR]
+  if wdir and #wdir.changes > 0 then
     return { WDIR }
   end
   local current = model.nodes[model.current]
   if current and current.kind == "commit" then
+    local parent = model.nodes[current.parent]
+    if
+      current.id == model.wc
+      and #current.changes == 0
+      and not current.commit.conflict
+      and parent
+      and parent.kind == "commit"
+    then
+      return { parent.id }
+    end
     return { model.current }
   end
-  return { WDIR }
+  return { wdir and WDIR or model.current }
 end
 
 function View:_active_path()
   local sel = self.selection
   local entry = sel and self.active and sel.files[self.active]
-  return entry and entry.path or nil
+  return entry and entry.path or self.kept_path
+end
+
+function View:_conflict_scope_key(path)
+  local sel = self.selection
+  local after = sel and sel.spec and sel.spec.after or ""
+  if after == self.model.wc then
+    after = WDIR
+  end
+  return after .. "\0" .. path
+end
+
+function View:conflict_count(path)
+  if not self.model then
+    return nil
+  end
+  return self.conflict_counts[self:_conflict_scope_key(path)]
+end
+
+function View:set_conflict_count(path, count)
+  if not self.model then
+    return
+  end
+  local k = self:_conflict_scope_key(path)
+  if self.conflict_counts[k] ~= count then
+    self.conflict_counts[k] = count
+    self.panel:render()
+  end
 end
 
 function View:_select(ids, opts)
@@ -338,12 +432,18 @@ function View:_select(ids, opts)
       end
     end
   end
-  local keep_view = opts.preserve and opts.keep_path ~= nil and index == nil
+  local prev = self.selection and self.selection.spec
+  local prev_active = self.selection and self.active and self.selection.files[self.active]
+  local same_spec = prev ~= nil and prev.before == spec.before and prev.after == spec.after
+  local was_conflict = prev_active and prev_active.conflict
+  local keep_view = opts.preserve and opts.keep_path ~= nil and index == nil and same_spec and not was_conflict
   if not index and not keep_view and #files > 0 then
     index = 1
   end
   self.selection = { chain = chain, spec = spec, files = files, set = set }
+  self.common = selection_common(files)
   self.active = index
+  self.kept_path = keep_view and opts.keep_path or nil
   self.panel:render()
   if opts.focus then
     self.panel:focus_node(chain[1])
@@ -363,19 +463,38 @@ function View:select(ids)
   end
 end
 
-function View:_show(index)
+function View:select_range(top, bottom)
+  if not self.model then
+    return
+  end
+  local chain, err = self.model:range(top, bottom)
+  if not chain then
+    util.notify(err, WARN)
+    return
+  end
+  self:_select(chain, {})
+end
+
+function View:_show(index, on_ready)
   local entry = self.selection.files[index]
+  if entry.conflict then
+    local msides = self.model:merge_sides(self.selection.spec, entry)
+    self.diff:show_merge(msides, function(split_meta)
+      return self:_merge_labels(entry, msides, split_meta)
+    end, merge_key(msides), on_ready)
+    return
+  end
   local sides = self.model:sides(self.selection.spec, entry)
   self.diff:show(sides, self:_labels(entry), side_key(sides.before) .. "|" .. side_key(sides.after))
 end
 
-function View:open_file(index)
+function View:open_file(index, on_ready)
   if not (self.selection and self.selection.files[index]) then
     return
   end
   self.active = index
   self.panel:render()
-  self:_show(index)
+  self:_show(index, on_ready)
 end
 
 function View:next_file(delta)
@@ -386,6 +505,124 @@ function View:next_file(delta)
   local index = ((self.active or (delta > 0 and 0 or 1)) - 1 + delta) % #files + 1
   self:open_file(index)
   self.panel:focus_file(index)
+end
+
+function View:cycle_layout()
+  if self.diff then
+    self.diff:cycle_layout()
+  end
+end
+
+function View:toggle_unified()
+  if self.diff then
+    self.diff:toggle_unified()
+  end
+end
+
+function View:_with_target_file(index, fn)
+  local files = self.selection and self.selection.files
+  if not files then
+    return
+  end
+  local target = index or self.active
+  if not (target and files[target]) then
+    return
+  end
+  if target ~= self.active then
+    self:open_file(target, fn)
+    return
+  end
+  if self.diff.merge_state and self.diff.merge_state.path == files[target].path then
+    fn()
+  end
+end
+
+function View:jump_conflict(delta, index)
+  self:_with_target_file(index, function()
+    self.diff:jump_conflict(delta)
+  end)
+end
+
+function View:choose_all_conflicts(target, index)
+  self:_with_target_file(index, function()
+    self.diff:choose_all_conflicts(target)
+  end)
+end
+
+function View:toggle_resolve(index)
+  if not (self.selection and self.model) then
+    return
+  end
+  if not self.adapter.resolve then
+    util.notify("In jj, saving the file without conflict markers resolves it")
+    return
+  end
+  if self.selection.spec.after ~= WDIR then
+    util.notify("Select Local changes to mark or unmark conflicts resolved", WARN)
+    return
+  end
+  local target = index or self.active
+  local entry = target and self.selection.files[target]
+  local path, mark
+  if entry then
+    if not entry.conflict and not entry.resolved then
+      util.notify("Not a conflicted file: " .. self:display_path(entry.path), WARN)
+      return
+    end
+    path = entry.path
+    mark = entry.conflict == true
+  else
+    local ms = self.model.state.mergestate
+    local resolved_paths = {}
+    for p, f in pairs(ms and ms.files or {}) do
+      if f.state == "r" then
+        resolved_paths[#resolved_paths + 1] = p
+      end
+    end
+    if #resolved_paths == 1 then
+      path = resolved_paths[1]
+      mark = false
+    else
+      return
+    end
+  end
+  local abs = self.root .. "/" .. path
+  local remaining = 0
+  if mark then
+    local buf = vim.fn.bufnr(abs)
+    if buf ~= -1 and api.nvim_buf_is_loaded(buf) then
+      if vim.bo[buf].modified then
+        api.nvim_buf_call(buf, function()
+          vim.cmd("silent write")
+        end)
+      end
+      remaining = #conflict.parse(api.nvim_buf_get_lines(buf, 0, -1, false))
+    elseif vim.uv.fs_stat(abs) then
+      local f = io.open(abs, "rb")
+      if f then
+        local text = f:read("*a") or ""
+        f:close()
+        remaining = #conflict.parse(vim.split(text:gsub("\r\n", "\n"), "\n", { plain = true }))
+      end
+    end
+  end
+  self.adapter:resolve(path, mark, function(err)
+    if err then
+      util.notify(err, vim.log.levels.ERROR)
+      return
+    end
+    if mark and remaining > 0 then
+      util.notify(
+        string.format(
+          "Marked resolved (%s still in file; press %s to unmark)",
+          util.plural(remaining, "conflict marker"),
+          config.options.keymaps.toggle_resolve or "-"
+        ),
+        WARN
+      )
+    end
+    self:refresh_status()
+  end)
 end
 
 function View:_prefetch()
@@ -418,11 +655,22 @@ function View:_rev_label(id)
   if id == WDIR then
     return "Working copy"
   end
+  local label = id and self:_title(id) or "?"
   local node = self.model.nodes[id]
-  if node and node.kind == "commit" and node.commit.cl then
-    return self:_title(id) .. " (" .. node.commit.cl .. ")"
+  if node and node.kind == "commit" then
+    local c = node.commit
+    if c.cl then
+      label = label .. " (" .. c.cl .. ")"
+    end
+    if c.obsolete then
+      label = label .. " [obsolete]"
+    elseif c.orphan then
+      label = label .. " [orphan]"
+    elseif c.conflict then
+      label = label .. " [conflict]"
+    end
   end
-  return id and self:_title(id) or "?"
+  return label
 end
 
 function View:selection_summary()
@@ -456,6 +704,9 @@ function View:_labels(entry)
     end
   else
     after = self:_rev_label(spec.after)
+    if spec.after == self.model.wc then
+      after = after .. " (editable)"
+    end
     if n > 1 then
       after = after .. " + " .. util.plural(n - 1, "earlier commit")
     end
@@ -463,8 +714,50 @@ function View:_labels(entry)
   if entry then
     before = before .. "  ·  " .. self:display_path(entry.source or entry.path)
     after = after .. "  ·  " .. self:display_path(entry.path)
+    if entry.conflict then
+      after = after .. "  ·  unresolved conflict"
+    end
   end
   return { before = before, after = after }
+end
+
+function View:_merge_side_desc(info, fallback)
+  if not info or not info.rev then
+    return fallback
+  end
+  local rev_desc = self.model.nodes[info.rev] and self:_rev_label(info.rev) or info.rev:sub(1, 10)
+  if info.label then
+    return info.label .. ": " .. rev_desc
+  end
+  return rev_desc
+end
+
+function View:_merge_labels(entry, msides, split_meta)
+  local base_labels = self:_labels(entry)
+  local local_label = base_labels.after
+  local ours, theirs, base
+  if msides.mode == "snapshot" then
+    local p = self:display_path(entry.path)
+    ours = (split_meta and split_meta.ours_label or "Current side") .. "  ·  " .. p
+    theirs = (split_meta and split_meta.theirs_label or "Incoming side") .. "  ·  " .. p
+    base = (split_meta and split_meta.base_label or "Common ancestor") .. "  ·  " .. p
+  else
+    ours = self:_merge_side_desc(msides.ours_info, "Current changes")
+      .. "  ·  "
+      .. self:display_path(msides.ours_path or entry.path)
+    theirs = self:_merge_side_desc(msides.theirs_info, "Incoming changes")
+      .. "  ·  "
+      .. self:display_path(msides.theirs_path or entry.path)
+    base = self:_merge_side_desc(msides.base_info, "Common ancestor")
+      .. "  ·  "
+      .. self:display_path(msides.base_path or entry.path)
+  end
+  return {
+    ours = ours,
+    local_label = local_label,
+    theirs = theirs,
+    base = base,
+  }
 end
 
 local function float(lines, id)
@@ -501,10 +794,25 @@ function View:show_info(id)
       end
     end
     field("CL", c.cl)
+    field("Change", c.short_change_id)
     field("Commit", c.id:sub(1, 12))
     field("Author", info.author)
     field("Date", info.date)
     local status = {}
+    if id == self.model.wc then
+      status[#status + 1] = "working copy (@)"
+    end
+    if c.obsolete then
+      status[#status + 1] = "obsolete (rewritten; kept because a descendant depends on it)"
+    elseif c.orphan then
+      status[#status + 1] = "orphan (its parent was rewritten; hg evolve moves it)"
+    end
+    if c.conflict then
+      status[#status + 1] = "unresolved conflicts"
+    end
+    if c.badges.upload then
+      status[#status + 1] = "needs upload"
+    end
     if c.badges.mailed then
       status[#status + 1] = "mailed"
     end
@@ -522,6 +830,17 @@ function View:show_info(id)
   end)
 end
 
+local function join_keys(...)
+  local out = {}
+  for i = 1, select("#", ...) do
+    local k = select(i, ...)
+    if k then
+      out[#out + 1] = k
+    end
+  end
+  return #out > 0 and table.concat(out, "  ") or nil
+end
+
 function View:help()
   local km = config.options.keymaps
   local rows = {
@@ -530,16 +849,35 @@ function View:help()
     { km.next_file, "next file" },
     { km.prev_file, "previous file" },
     { "]c  [c", "next / previous hunk" },
+    { km.toggle_unified, "toggle unified / side-by-side diff" },
     { "do", "revert a hunk (in the working copy pane)" },
     { km.info, "commit details" },
     { km.open_file, "open the file in the previous tab" },
     { km.refresh, "refresh" },
     { km.close, "close" },
   }
+  local merge_rows = {
+    { join_keys(km.next_conflict, km.prev_conflict), "next / previous conflict marker" },
+    { join_keys(km.conflict_ours, km.conflict_theirs, km.conflict_base), "choose OURS / THEIRS / BASE for conflict" },
+    { join_keys(km.conflict_all, km.conflict_none), "choose all sides / delete conflict" },
+    { join_keys(km.conflict_ours_all, km.conflict_theirs_all, km.conflict_base_all), "choose OURS / THEIRS / BASE for whole file" },
+    { join_keys(km.conflict_all_all, km.conflict_none_all), "choose all sides / delete all in file" },
+    { join_keys(km.diffget_ours, km.diffget_theirs, km.diffget_base), "obtain diff hunk from OURS / THEIRS / BASE" },
+    { km.cycle_layout, "cycle merge layout (3-way, mixed, 4-way, 1-way)" },
+    { km.toggle_resolve, "mark / unmark file resolved (Fig)" },
+  }
   local lines = { "Commit History", "" }
   for _, r in ipairs(rows) do
     if r[1] then
-      lines[#lines + 1] = string.format("  %-9s %s", r[1], r[2])
+      lines[#lines + 1] = string.format("  %-14s %s", r[1], r[2])
+    end
+  end
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = "Merge Conflicts"
+  lines[#lines + 1] = ""
+  for _, r in ipairs(merge_rows) do
+    if r[1] then
+      lines[#lines + 1] = string.format("  %-26s %s", r[1], r[2])
     end
   end
   float(lines, "commit-history-help")

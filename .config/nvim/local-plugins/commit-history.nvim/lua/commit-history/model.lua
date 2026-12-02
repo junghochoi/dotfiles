@@ -13,12 +13,24 @@ local WDIR = M.WDIR
 ---@field parent? string
 ---@field rev? integer
 ---@field change_id? string identifier that survives amends
+---@field short_change_id? string change id as the VCS displays it, when users refer to commits by it (jj)
 ---@field title string
 ---@field cl? string
 ---@field time? integer
 ---@field current boolean
----@field badges { lgtm: boolean, mailed: boolean, comments?: integer }
+---@field badges { lgtm: boolean, mailed: boolean, comments?: integer, upload?: boolean }
+---@field obsolete? boolean rewritten, still visible because a descendant depends on it
+---@field orphan? boolean descends from an obsolete commit
+---@field conflict? boolean the commit itself holds unresolved conflicts (jj)
+---@field conflicts? string[] paths with unresolved conflicts in this commit (jj)
 ---@field changes CommitHistory.Change[]
+
+---@class CommitHistory.WdirState
+---@field unresolved table<string, boolean> paths with unresolved merge conflicts
+---@field unresolved_count integer
+---@field label? string e.g. "evolve in progress"
+---@field hint? string how to finish the interrupted operation
+---@field mergestate? table
 
 ---@class CommitHistory.Base
 ---@field id string
@@ -29,11 +41,14 @@ local WDIR = M.WDIR
 ---@field commits CommitHistory.Commit[]
 ---@field base CommitHistory.Base
 ---@field current string
+---@field working_copy? string commit that is the working copy (jj's @); there is no Local changes node then
 
 ---@class CommitHistory.Entry
 ---@field path string
 ---@field status "A"|"M"|"D"|"R"|"C"|"?"
 ---@field source? string
+---@field conflict? boolean
+---@field resolved? boolean
 
 ---@class CommitHistory.Side
 ---@field kind "blob"|"wdir"|"absent"
@@ -51,10 +66,25 @@ local function change_map(changes)
   return map
 end
 
+local function conflict_map(paths)
+  local map = {}
+  for _, p in ipairs(paths or {}) do
+    map[p] = true
+  end
+  return map
+end
+
 ---@param data CommitHistory.StackData
 ---@param wdir_changes CommitHistory.Change[]
-function M.new(data, wdir_changes)
-  local self = setmetatable({ base = data.base, current = data.current, nodes = {} }, Model)
+---@param state? CommitHistory.WdirState
+function M.new(data, wdir_changes, state)
+  local self = setmetatable({
+    base = data.base,
+    current = data.current,
+    wc = data.working_copy,
+    nodes = {},
+    state = state or { unresolved = {}, unresolved_count = 0 },
+  }, Model)
   for _, c in ipairs(data.commits) do
     self.nodes[c.id] = {
       id = c.id,
@@ -63,18 +93,22 @@ function M.new(data, wdir_changes)
       commit = c,
       changes = c.changes or {},
       change_map = change_map(c.changes),
+      conflicts = conflict_map(c.conflicts),
+      conflict_list = c.conflicts or {},
     }
   end
   if not self.nodes[data.base.id] then
     self.nodes[data.base.id] = { id = data.base.id, kind = "base", base = data.base, changes = {}, change_map = {} }
   end
-  self.nodes[WDIR] = {
-    id = WDIR,
-    kind = "wdir",
-    parent = data.current,
-    changes = wdir_changes or {},
-    change_map = change_map(wdir_changes),
-  }
+  if not self.wc then
+    self.nodes[WDIR] = {
+      id = WDIR,
+      kind = "wdir",
+      parent = data.current,
+      changes = wdir_changes or {},
+      change_map = change_map(wdir_changes),
+    }
+  end
   self:_order()
   return self
 end
@@ -259,6 +293,25 @@ function Model:spec(chain)
   return { chain = chain, before = oldest.parent, after = chain[1] }
 end
 
+---The line of history from `top` down to `bottom`, skipping side branches in between.
+---@return string[]? chain newest first
+---@return string? err
+function Model:range(top, bottom)
+  local chain, id = {}, top
+  while id do
+    local node = self.nodes[id]
+    if not node or node.kind == "base" then
+      break
+    end
+    chain[#chain + 1] = id
+    if id == bottom then
+      return chain
+    end
+    id = node.parent
+  end
+  return nil, "Those rows aren't on one line of history"
+end
+
 ---Net file changes between `spec.before` and `spec.after`.
 ---@return CommitHistory.Entry[]
 function Model:files(spec)
@@ -310,13 +363,37 @@ function Model:files(spec)
       end
     end
   end
-  local out = {}
+  local after_node = self.nodes[spec.after]
+  local unresolved
+  if spec.after == WDIR then
+    unresolved = self.state.unresolved
+  elseif after_node and after_node.conflicts then
+    unresolved = after_node.conflicts
+  else
+    unresolved = {}
+  end
+  local ms_files = (spec.after == WDIR and self.state.mergestate and self.state.mergestate.files) or {}
+  local out, seen = {}, {}
   for _, entry in ipairs(entries) do
     if not dropped[entry] then
+      entry.conflict = unresolved[entry.path] or nil
+      if not entry.conflict and ms_files[entry.path] and ms_files[entry.path].state == "r" then
+        entry.resolved = true
+      end
+      seen[entry.path] = true
       out[#out + 1] = entry
     end
   end
+  for path in pairs(unresolved) do
+    if not seen[path] then
+      out[#out + 1] = { path = path, status = "M", conflict = true }
+    end
+  end
   table.sort(out, function(a, b)
+    local ca, cb = a.conflict == true, b.conflict == true
+    if ca ~= cb then
+      return ca
+    end
     return a.path < b.path
   end)
   return out
@@ -339,6 +416,9 @@ function Model:resolve(rev, path)
       break
     end
     if node.kind == "base" then
+      return { kind = "blob", rev = id, path = path }
+    end
+    if node.conflicts and node.conflicts[path] then
       return { kind = "blob", rev = id, path = path }
     end
     local ch = node.change_map[path]
@@ -364,10 +444,60 @@ function Model:sides(spec, entry)
   local after
   if entry.status == "D" then
     after = { kind = "absent" }
+  elseif spec.after == self.wc then
+    after = { kind = "wdir", path = entry.path }
   else
     after = self:resolve(spec.after, entry.path)
   end
   return { before = before, after = after, before_path = entry.source or entry.path, after_path = entry.path }
+end
+
+---@param entry CommitHistory.Entry
+function Model:merge_sides(spec, entry)
+  if spec.after == WDIR then
+    local ms = self.state.mergestate
+    local mf = ms and ms.files and ms.files[entry.path] or {}
+    local ours_path = mf.ours_path or entry.source or entry.path
+    local theirs_path = mf.theirs_path or entry.path
+    local base_path = mf.base_path or entry.path
+    local ours, theirs, base
+    if ms and ms.ours then
+      ours = mf.ours_absent and { kind = "absent" } or { kind = "blob", rev = ms.ours.rev, path = ours_path }
+    else
+      ours = self:resolve(spec.before, ours_path)
+    end
+    if ms and ms.theirs then
+      theirs = mf.theirs_absent and { kind = "absent" } or { kind = "blob", rev = ms.theirs.rev, path = theirs_path }
+    else
+      theirs = { kind = "absent" }
+    end
+    if mf.base_rev then
+      base = { kind = "blob", rev = mf.base_rev, path = base_path }
+    else
+      base = { kind = "absent" }
+    end
+    return {
+      mode = "blobs",
+      ours = ours,
+      local_side = { kind = "wdir", path = entry.path },
+      theirs = theirs,
+      base = base,
+      ours_info = ms and ms.ours or (spec.before and { rev = spec.before } or nil),
+      theirs_info = ms and ms.theirs or nil,
+      base_info = mf.base_rev and { rev = mf.base_rev } or nil,
+      ours_path = ours_path,
+      theirs_path = theirs_path,
+      base_path = base_path,
+      after_path = entry.path,
+    }
+  end
+  local local_side = spec.after == self.wc and { kind = "wdir", path = entry.path } or self:resolve(spec.after, entry.path)
+  return {
+    mode = "snapshot",
+    local_side = local_side,
+    snapshot = { kind = "blob", rev = spec.after .. "-conflict", path = entry.path },
+    after_path = entry.path,
+  }
 end
 
 ---One batch per commit plus one for the base; enough to serve every diff without further fetches.
@@ -388,10 +518,11 @@ function Model:prefetch_plan()
   for i = #self.order, 1, -1 do
     local node = self.nodes[self.order[i]]
     if node.kind == "commit" or node.kind == "wdir" then
-      local paths = {}
+      local paths, path_seen = {}, {}
       for _, ch in ipairs(node.changes) do
-        if node.kind == "commit" and ch.status ~= "D" then
+        if node.kind == "commit" and node.id ~= self.wc and ch.status ~= "D" then
           paths[#paths + 1] = ch.path
+          path_seen[ch.path] = true
         end
         if first_seen[ch.path] == nil then
           first_seen[ch.path] = ch.status
@@ -403,6 +534,18 @@ function Model:prefetch_plan()
           want_base(ch.source)
         end
       end
+      if node.kind == "commit" and node.conflict_list and #node.conflict_list > 0 then
+        local dist = math.abs(i - anchor)
+        plan[#plan + 1] = { rev = node.id .. "-conflict", paths = vim.list_slice(node.conflict_list), distance = dist }
+        if node.id ~= self.wc then
+          for _, p in ipairs(node.conflict_list) do
+            if not path_seen[p] then
+              paths[#paths + 1] = p
+              path_seen[p] = true
+            end
+          end
+        end
+      end
       if #paths > 0 then
         plan[#plan + 1] = { rev = node.id, paths = paths, distance = math.abs(i - anchor) }
       end
@@ -411,26 +554,35 @@ function Model:prefetch_plan()
   if #base_paths > 0 then
     plan[#plan + 1] = { rev = self.base.id, paths = base_paths, distance = 0.5 }
   end
+  local ms = self.state.mergestate
+  if ms and self.state.unresolved_count > 0 then
+    local extra = {}
+    local function add_rev_path(rev, path)
+      if rev and path then
+        extra[rev] = extra[rev] or {}
+        extra[rev][path] = true
+      end
+    end
+    for path in pairs(self.state.unresolved) do
+      local mf = ms.files and ms.files[path] or {}
+      if ms.ours and not mf.ours_absent then
+        add_rev_path(ms.ours.rev, mf.ours_path or path)
+      end
+      if ms.theirs and not mf.theirs_absent then
+        add_rev_path(ms.theirs.rev, mf.theirs_path or path)
+      end
+      if mf.base_rev then
+        add_rev_path(mf.base_rev, mf.base_path or path)
+      end
+    end
+    for rev, pmap in pairs(extra) do
+      plan[#plan + 1] = { rev = rev, paths = vim.tbl_keys(pmap), distance = 0.1 }
+    end
+  end
   table.sort(plan, function(a, b)
     return a.distance < b.distance
   end)
   return plan
-end
-
----All paths touched anywhere in the stack, including copy sources.
-function Model:all_paths()
-  local paths, seen = {}, {}
-  for _, node in pairs(self.nodes) do
-    for _, ch in ipairs(node.changes) do
-      for _, p in ipairs({ ch.path, ch.source }) do
-        if p and not seen[p] then
-          seen[p] = true
-          paths[#paths + 1] = p
-        end
-      end
-    end
-  end
-  return paths
 end
 
 return M

@@ -85,21 +85,32 @@ function Store:ensure(rev, paths, priority, cb)
   end
   local dest = self:_rev_dir(rev)
   vim.fn.mkdir(dest, "p")
-  self.adapter:fetch(rev, fresh, dest, priority, function(err)
+  local function finish(batch, err)
     if not err then
-      for _, p in ipairs(fresh) do
+      for _, p in ipairs(batch) do
         idx[p] = uv.fs_stat(dest .. "/" .. p) ~= nil
       end
       self:_save(rev)
     end
-    for _, p in ipairs(fresh) do
+    for _, p in ipairs(batch) do
       local waiters = inflight[p] or {}
       inflight[p] = nil
       for _, w in ipairs(waiters) do
         w(err)
       end
     end
-  end)
+  end
+  local batches = { fresh }
+  if self.adapter.fetch_per_path then
+    batches = vim.tbl_map(function(p)
+      return { p }
+    end, fresh)
+  end
+  for _, batch in ipairs(batches) do
+    self.adapter:fetch(rev, batch, dest, priority, function(err)
+      finish(batch, err)
+    end)
+  end
 end
 
 ---@return string? data nil when the path doesn't exist in rev

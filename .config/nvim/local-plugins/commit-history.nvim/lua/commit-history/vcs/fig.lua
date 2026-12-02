@@ -17,11 +17,22 @@ local LOG_TEMPLATE = table.concat({
   "{lgtm}",
   "{unresolvedcomments}",
   "{piper_change_number}",
+  "{obsolete}",
+  [[{join(instabilities, ",")}]],
   "{desc|firstline}",
   [[{ifeq(phase, "public", "", "{join(file_adds, "\x1d")}\x1f{join(file_mods, "\x1d")}\x1f{join(file_dels, "\x1d")}\x1f{file_copies % "{name}\x1c{source}\x1d"}")}]],
 }, [[\x1f]]) .. [[\x1e]]
 
-local STATUS_TEMPLATE = [[{status}\x1f{path}\x1f{source}\x1e]]
+local STATUS_TEMPLATE = table.concat({
+  "{itemtype}",
+  "{status}",
+  "{path}",
+  "{source}",
+  "{unresolved}",
+  "{unfinished}",
+  "{unfinishedmsg}",
+}, [[\x1f]]) .. [[\x1e]]
+
 local DESCRIBE_TEMPLATE = [[{author}\x1f{date|isodate}\x1f{desc}]]
 
 local STATUS_MAP = { M = "M", A = "A", R = "D", ["!"] = "D", ["?"] = "?" }
@@ -90,7 +101,7 @@ function M.parse_log(out)
   local commits, publics = {}, {}
   for rec in vim.gsplit(out, RS, { plain = true, trimempty = true }) do
     local f = vim.split(rec, FS, { plain = true })
-    if #f >= 14 then
+    if #f >= 16 then
       local entry = {
         id = f[1],
         parent = f[2] ~= NULL_ID and f[2] ~= "" and f[2] or nil,
@@ -107,12 +118,14 @@ function M.parse_log(out)
           comments = tonumber(f[12]),
         },
         piper = f[13] ~= "" and f[13] or nil,
-        title = f[14],
+        obsolete = f[14] ~= "",
+        orphan = (f[15] or ""):find("orphan", 1, true) ~= nil,
+        title = f[16],
       }
       if entry.phase == "public" then
         publics[#publics + 1] = entry
       else
-        entry.changes = parse_changes(f[15], f[16], f[17], f[18])
+        entry.changes = parse_changes(f[17], f[18], f[19], f[20])
         commits[#commits + 1] = entry
       end
     end
@@ -120,19 +133,95 @@ function M.parse_log(out)
   return commits, publics
 end
 
+function M.parse_mergestate(out)
+  local ok, decoded = pcall(vim.json.decode, out or "")
+  if not ok or type(decoded) ~= "table" or type(decoded[1]) ~= "table" then
+    return nil
+  end
+  local item = decoded[1]
+  local ms = { files = {} }
+  for _, c in ipairs(item.commits or {}) do
+    if c.node and c.node ~= "" and c.node ~= NULL_ID then
+      local info = { rev = c.node, label = (c.label and c.label ~= "") and c.label or nil }
+      if c.name == "local" then
+        ms.ours = info
+      elseif c.name == "other" then
+        ms.theirs = info
+      end
+    end
+  end
+  for _, f in ipairs(item.files or {}) do
+    if f.path and f.path ~= "" then
+      local base_rev
+      if f.ancestor_node and f.ancestor_node ~= "" and f.ancestor_node ~= NULL_ID then
+        for _, ex in ipairs(f.extras or {}) do
+          if ex.key == "ancestorlinknode" and ex.value and ex.value ~= "" and ex.value ~= NULL_ID then
+            base_rev = ex.value
+            break
+          end
+        end
+      end
+      ms.files[f.path] = {
+        state = f.state,
+        ours_path = (f.local_path and f.local_path ~= "") and f.local_path or f.path,
+        theirs_path = (f.other_path and f.other_path ~= "") and f.other_path or f.path,
+        base_path = (f.ancestor_path and f.ancestor_path ~= "") and f.ancestor_path or f.path,
+        base_rev = base_rev,
+        ours_absent = f.local_key == "" or f.local_key == NULL_ID,
+        theirs_absent = f.other_node == "" or f.other_node == NULL_ID,
+      }
+    end
+  end
+  return ms
+end
+
+---@return CommitHistory.Change[] changes
+---@return CommitHistory.WdirState state
 function M.parse_status(out)
-  local changes = {}
+  local state = { unresolved = {}, unresolved_count = 0 }
+  local entries, seen = {}, {}
+  local continue_cmd
   for rec in vim.gsplit(out, RS, { plain = true, trimempty = true }) do
     local f = vim.split(rec, FS, { plain = true })
-    local raw = vim.trim(f[1] or "")
-    local status = STATUS_MAP[raw]
-    if status and f[2] and f[2] ~= "" then
-      local source = f[3] ~= "" and f[3] or nil
-      changes[#changes + 1] = { path = f[2], status = status, source = status == "A" and source or nil }
+    if vim.trim(f[1] or "") == "morestatus" then
+      state.unfinished = (f[6] or "") ~= "" and f[6] or nil
+      continue_cmd = (f[7] or ""):match("To continue:%s*([^\n]+)")
+    else
+      local path = f[3] or ""
+      local unresolved = (f[5] or "") ~= ""
+      if path ~= "" then
+        if unresolved and not state.unresolved[path] then
+          state.unresolved[path] = true
+          state.unresolved_count = state.unresolved_count + 1
+        end
+        local status = STATUS_MAP[vim.trim(f[2] or "")] or (unresolved and "M" or nil)
+        if status and not seen[path] then
+          seen[path] = true
+          local source = (f[4] or "") ~= "" and f[4] or nil
+          entries[#entries + 1] = { path = path, status = status, source = status == "A" and source or nil }
+        end
+      end
+    end
+  end
+  local changes = {}
+  for _, e in ipairs(entries) do
+    local original = e.status == "?" and e.path:match("^(.*)%.orig$")
+    local backup = original and (state.unresolved[original] or (state.unfinished and seen[original]))
+    if not backup then
+      changes[#changes + 1] = e
     end
   end
   table.sort(changes, by_path)
-  return changes
+  if state.unfinished or state.unresolved_count > 0 then
+    state.label = (state.unfinished or "merge") .. " in progress"
+    continue_cmd = continue_cmd and vim.trim(continue_cmd)
+    if state.unresolved_count > 0 then
+      state.hint = "hg resolve --mark, then " .. (continue_cmd or ("finish the " .. (state.unfinished or "merge")))
+    else
+      state.hint = continue_cmd
+    end
+  end
+  return changes, state
 end
 
 local function pick_base(commits, publics)
@@ -166,9 +255,16 @@ function Fig:_run(args, priority, cb)
   job.run(cmd, { cwd = self.root, priority = priority }, cb)
 end
 
+local function stack_revset(mode)
+  if mode == "ancestors" then
+    return "draft() & ::."
+  end
+  local stack = "draft() & (::. + .::)"
+  return string.format("(%s) + (draft() & (predecessors(%s) - (%s))::)", stack, stack, stack)
+end
+
 function Fig:load(opts, cb)
-  local stack = opts.stack == "ancestors" and "draft() & ::." or "draft() & (::. + .::)"
-  local revset = string.format("(%s) + (%s) + .", stack, config.options.fig.base_revset)
+  local revset = string.format("%s + (%s) + .", stack_revset(opts.stack), config.options.fig.base_revset)
   self:_run({ "log", "-r", revset, "-T", LOG_TEMPLATE }, 100, function(res)
     if res.code ~= 0 then
       return cb(failure(res))
@@ -207,11 +303,35 @@ function Fig:load(opts, cb)
 end
 
 function Fig:status(cb)
-  self:_run({ "status", "-C", "-T", STATUS_TEMPLATE }, 100, function(res)
+  local args = { "status", "-C", "--config", "commands.status.verbose=true", "-T", STATUS_TEMPLATE }
+  self:_run(args, 100, function(res)
     if res.code ~= 0 then
       return cb(failure(res))
     end
-    cb(nil, M.parse_status(res.stdout))
+    local ok, changes, state = pcall(M.parse_status, res.stdout)
+    if not ok then
+      return cb("couldn't parse hg status output: " .. tostring(changes))
+    end
+    if not (state.unfinished or state.unresolved_count > 0) then
+      return cb(nil, changes, state)
+    end
+    self:_run({ "debugmergestate", "-Tjson" }, 100, function(mres)
+      if mres.code == 0 then
+        state.mergestate = M.parse_mergestate(mres.stdout)
+      end
+      cb(nil, changes, state)
+    end)
+  end)
+end
+
+function Fig:resolve(path, mark, cb)
+  local flag = mark and "--mark" or "--unmark"
+  self:_run({ "resolve", flag, "--", "path:" .. path }, 100, function(res)
+    if res.code == 0 then
+      cb(nil)
+    else
+      cb(failure(res))
+    end
   end)
 end
 

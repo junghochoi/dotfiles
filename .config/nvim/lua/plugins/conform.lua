@@ -40,7 +40,7 @@ return {
       html            = { "prettier" },
       json            = { "prettier" },
       dart            = { "tidy_dart", "dartfmt" },
-      go              = { "gofmt" },
+      go              = { "goimports", lsp_format = "never" },
       java            = { "google-java-format" },
       kotlin          = { "ktfmt" },
       jslayout        = { "jslfmt" },
@@ -111,6 +111,9 @@ return {
           command = "/google/data/ro/projects/borg/gclfmt",
           args = {},
           stdin = true,
+        },
+        goimports = {
+          command = "/usr/bin/goimports",
         },
         mdformat = {
           command = "/google/bin/releases/corpeng-engdoc/tools/mdformat",

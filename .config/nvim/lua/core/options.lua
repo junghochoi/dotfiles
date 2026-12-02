@@ -18,6 +18,10 @@ o.tabstop = 2
 o.relativenumber = true
 o.number = true
 
+-- Save in place: the default rename-on-write replaces the file in CitC, which
+-- confuses CiderLSP/iblaze (google3/devtools/cider/ciderlsp/neovim/minlsp.lua).
+o.writebackup = false
+
 d.config({
 	underline = true,
 	virtual_text = {
