@@ -1,5 +1,7 @@
 return {
 	"nvim-treesitter/nvim-treesitter",
+	-- The default branch is now `main`, a rewrite without nvim-treesitter.configs.
+	branch = "master",
 
 	-- The 'build' command is crucial. It tells lazy.nvim to run the
 	-- ':TSUpdate' command automatically after a fresh installation or update,
@@ -12,6 +14,12 @@ return {
 	-- Run the configuration function when Neovim starts.
 	config = function()
     -- require("tree-sitter-cpp-google").setup()
+		-- Upstream tree-sitter-go parses Go 1.26 new(expr), e.g. new("x"), as an ERROR.
+		-- Pinned to the fix in https://github.com/tree-sitter/tree-sitter-go/pull/202
+		-- (upstream HEAD + fix); drop once merged. `:TSUpdate go` applies a change here.
+		require("nvim-treesitter.parsers").get_parser_configs().go.install_info.revision =
+			"e97394289ad02c28ca4c60ad1ed2673b9cb90661"
+
 		local configs = require("nvim-treesitter.configs")
 
 		configs.setup({

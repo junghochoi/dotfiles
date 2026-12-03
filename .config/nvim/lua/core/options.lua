@@ -22,6 +22,10 @@ o.number = true
 -- confuses CiderLSP/iblaze (google3/devtools/cider/ciderlsp/neovim/minlsp.lua).
 o.writebackup = false
 
+-- No "Press ENTER" prompt: while one is up, queued work (every LSP message) is not
+-- processed, so an idle session piles up messages and is slow when you come back.
+o.messagesopt = "wait:1000,history:500"
+
 d.config({
 	underline = true,
 	virtual_text = {

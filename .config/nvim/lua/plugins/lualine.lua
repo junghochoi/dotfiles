@@ -13,7 +13,24 @@ return {
 					path = 3,
 				},
 			},
-			lualine_c = {},
+			lualine_c = {
+				{
+					function()
+						return require("core.cider_status").statusline()
+					end,
+					color = function()
+						return require("core.cider_status").color()
+					end,
+				},
+				{
+					function()
+						return require("core.blaze").statusline()
+					end,
+					color = function()
+						return require("core.blaze").color()
+					end,
+				},
+			},
 			lualine_x = { "branch", "diff", "diagnostics" },
 			lualine_y = { "lsp_status" },
 			lualine_z = {},

@@ -1,3 +1,13 @@
+-- Google's git turns on feature.experimental, which clones with the reftable ref
+-- format. lazy.nvim can't read reftable refs (folke/lazy.nvim#2046) and fails with
+-- "branch '.invalid' not found", so clone plugins with the classic format.
+do
+	local n = tonumber(vim.env.GIT_CONFIG_COUNT) or 0
+	vim.env["GIT_CONFIG_KEY_" .. n] = "init.defaultRefFormat"
+	vim.env["GIT_CONFIG_VALUE_" .. n] = "files"
+	vim.env.GIT_CONFIG_COUNT = tostring(n + 1)
+end
+
 -- Bootstrap lazy.nvim
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
@@ -33,5 +43,6 @@ require("lazy").setup({
 	install = { colorscheme = { "habamax" } },
 	-- automatically check for plugin updates
 	checker = { enabled = true , notify = false},
+	change_detection = { notify = false },
 })
 

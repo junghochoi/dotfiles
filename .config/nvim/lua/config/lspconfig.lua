@@ -90,17 +90,15 @@ local function restart_on_crash(name)
 end
 
 vim.lsp.config("ciderlsp", {
+  -- Go syntax errors come from gofmt (plugins/nvim-lint.lua); Cider only sends its
+  -- own with --request_options=enable:go_diags_syntax_problem_jungle (duplicates).
   cmd = {
     "/google/bin/releases/cider/ciderlsp/ciderlsp",
     "--tooltag=nvim-lsp",
-    "--noforward_sync_responses",
-    -- Go syntax errors are dropped unless this flag is set (not rolled out in Cider's config).
-    "--request_options=enable:go_diags_syntax_problem_jungle",
   },
   -- Use local clangd for cpp files
   -- filetypes = { "c", "cpp", "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
   filetypes = {"sh", "gcl",  "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
-  offset_encoding = "utf-8",
   -- Same as google3/devtools/cider/ciderlsp/neovim/ciderlsp.lua: one client for
   -- every CitC workspace, evaluated per buffer instead of once at startup.
   root_dir = function(bufnr, on_dir)
@@ -110,6 +108,9 @@ vim.lsp.config("ciderlsp", {
     end
   end,
   on_exit = restart_on_crash("ciderlsp"),
+  handlers = {
+    ["$/statusNotification"] = require("core.cider_status").handler,
+  },
   settings = {},
 })
 vim.lsp.enable({ "ciderlsp" })
