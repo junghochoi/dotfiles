@@ -5,13 +5,9 @@ return {
 	-- ':TSUpdate' command automatically after a fresh installation or update,
 	-- which is what compiles the necessary language parsers.
 	build = ":TSUpdate",
-  dependencies = {
-    "smartpde/tree-sitter-cpp-google"
-  },
 
 	-- Run the configuration function when Neovim starts.
 	config = function()
-    -- require("tree-sitter-cpp-google").setup()
 		local configs = require("nvim-treesitter.configs")
 
 		configs.setup({

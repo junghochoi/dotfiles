@@ -26,9 +26,6 @@ require("lazy").setup({
 	spec = {
 		-- import your plugins
 		{ import = "plugins" },
-		{ import = "plugins.google", cond = function()
-			return #vim.fn.glob(vim.fn.stdpath("config") .. "/lua/plugins/google/*.lua", false, true) > 0
-		end },
 	},
 	-- Configure any other settings here. See the documentation for more details.
 	-- colorscheme that will be used when installing plugins.

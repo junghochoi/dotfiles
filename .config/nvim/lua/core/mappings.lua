@@ -11,9 +11,7 @@ map({ "n", "v" }, "L", "5l")
 map({ "n", "v" }, "H", "5h")
 
 map("n", "<leader>rn", vim.lsp.buf.rename, { desc = "Rename Symbol" })
-map("n", "<leader>bp", custom_funcs.copy_blaze_build_path, { desc = "Copy blaze build path to clipboard" })
-map("n", "<leader>bf", custom_funcs.copy_google3_file_path, { desc = "Copy google3 path to clipboard" })
-map("n", "<leader>br", custom_funcs.copy_relative_path, { desc = "Copy google3 path to clipboard" })
+map("n", "<leader>br", custom_funcs.copy_relative_path, { desc = "Copy relative path to clipboard" })
 
 
 --neo-tree
@@ -73,48 +71,3 @@ map('n', '<leader>ca', vim.lsp.buf.code_action, { desc = "LSP code action" })
 
 
 --
-
-
--- Google Snacks
-local has_google_snacks, gs = pcall(require, 'google-snacks')
-if has_google_snacks then
-
--- CITC (Google-specific Version Control/Workspace) Commands
-map("n", "<leader>hw", function() gs.citc.workspaces() end, { desc = "Fig Workspaces" })
--- map("n", "<leader>cw", function() gs.citc.create() end, { desc = "Create Workspace" })
-
--- FIG (Google-specific Version Control) Commands
-map("n", "<leader>hx", function() gs.fig.xl() end, { desc = "Fig XL" })
--- map("n", "<leader>hm", function() gs.fig.pstatus() end, { desc = "Hg Parent Diff" })
-map("n", "<leader>hs", function() gs.fig.status() end, { desc = "Fig Diff" })
--- map("n", "<leader>hr", function() gs.fig.revstatus() end, { desc = "Fig Rev Status" })
--- map("n", "<leader>fg", function() gs.fig.grep() end, { desc = "Fig Grep" })
--- map("n", "<leader>co", function() gs.fig.commit() end, { desc = "Commit" })
---
--- Navigation and Utilities
--- map("n", "<leader>rl", function() gs.nav.related_files() end, { desc = "Related Files" })
-
--- Code Search Commands
--- map("n", "<leader>cq", function() gs.codesearch.query() end, { desc = "codesearch query" })
--- map("n", "<leader>cf", function() gs.codesearch.query({ files = true, title = "codesearch - files" }) end, { desc = "codesearch files" })
--- map("n", "<leader>cqw", function() gs.codesearch.word() end, { desc = "codesearch word" })
--- map("v", "<leader>cqv", function() gs.codesearch.visual() end, { desc = "codesearch visual" }) -- Visual Mode Only (note the "v")
--- map("n", "<leader>cwf", function() gs.codesearch.word({ files = true, title = "codesearch - word - files" }) end, { desc = "codesearch word-file" })
---
--- Comments
-map("n", "<leader>cl", function() gs.comments.list() end, { desc = "Comments" })
-map("n", "<leader>clu", function() gs.comments.list({ resolved = false }) end, { desc = "Comments (unresolved)" })
-end
-
--- Blaze (Google-specific Build System) Commands
--- map("n", "<leader>b", function() gs.blaze.build() end, { desc = "blaze build" })
--- map("n", "<leader>ba", function() gs.blaze.build({ on_pkg = true }) end, { desc = "blaze build current package" })
--- map("n", "<leader>bu", function() gs.blaze.build({ under_cursor = true }) end, { desc = "blaze build under cursor" })
--- map("n", "<leader>ib", function() gs.blaze.build({ exec = "iblaze" }) end, { desc = "iblaze build" })
--- map("n", "<leader>it", function() gs.blaze.test({ exec = "iblaze" }) end, { desc = "iblaze test" })
--- map("n", "<leader>bt", function() gs.blaze.test() end, { desc = "blaze test" })
--- map("n", "<leader>bta", function() gs.blaze.test({ on_pkg = true }) end, { desc = "blaze test current package" })
--- map("n", "<leader>ut", function() gs.blaze.test({ under_cursor = true }) end, { desc = "blaze test under cursor" })
--- map("n", "<leader>tl", function() gs.blaze.targets() end, { desc = "blaze targets" })
--- map("n", "<leader>bc", function() gs.blaze.commands() end, { desc = "blaze commands" })
--- map("n", "<leader>bcl", function() gs.blaze.build_cleaner() end, { desc = "build cleaner" })

@@ -61,29 +61,8 @@ vim.lsp.config("lua_ls", {
 })
 vim.lsp.enable(servers)
 
-vim.lsp.config("ciderlsp", {
-  cmd = { "/google/bin/releases/cider/ciderlsp/ciderlsp", "--tooltag=nvim-lsp", "--noforward_sync_responses" },
-  -- Use local clangd for cpp files
-  -- filetypes = { "c", "cpp", "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
-  filetypes = {"sh", "gcl",  "java", "kotlin", "objc", "proto", "textpb", "go", "python", "bzl", "typescript" },
-  offset_encoding = "utf-8",
-  -- root_dir = function(bufnr)
-  --   return vim.fs.root(bufnr, { ".citc" })
-  -- end,
-  -- root_dir = function(fname)
-  --   -- Look for .citc starting from the current file's directory
-  --   return vim.fs.root(fname, ".citc")
-  -- end,
-  root_dir = vim.fs.root(vim.api.nvim_get_current_buf(), ".citc"),
-  settings = {},
-})
-vim.lsp.enable({ "ciderlsp" })
-
-
 vim.lsp.config("clangd", {
   cmd = {"clangd"},
-  -- cmd = {"clangd", "--no-blaze_cache_compile_commands"},
-  root_dir = vim.fs.root(vim.api.nvim_get_current_buf(), ".citc"),
   capabilities = capabilities
 })
 vim.lsp.enable({ "clangd" })
