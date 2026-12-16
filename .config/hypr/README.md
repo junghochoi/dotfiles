@@ -1,0 +1,32 @@
+# Personal Hyprland configuration
+
+Entry point: hyprland.lua. The existing ~/.config/hypr symlink points here.
+Super+F1 opens a searchable popup of essential live keybindings using keybindings.py and Wofi: window management, workspace management, moving windows between displays, then applications. Repeated directional and numbered bindings are grouped. Esc closes it; selecting a row does not execute the binding.
+Migrated from ../../.archive_config/hypr; the archive is unchanged.
+
+- monitors.lua: archived 1440p/144 Hz external display at scale 1, laptop at scale 1.2 on its right.
+- input.lua: US layout, repeat 40/600, numlock, natural scrolling and terminal scroll overrides.
+- appearance.lua: archived 1-pixel gaps and 2-pixel borders; independent colors and default-style decoration.
+- rules.lua: Kitty workspace 1, Chrome 2, Obsidian and Notion 3.
+- bindings.lua: custom H/J/K/L navigation, Alt movement, Ctrl swaps, app launch/focus, and default utility bindings.
+- environment.lua/autostart.lua: input-method environment and fcitx5 startup.
+
+Super+T/A/B/G/N launches or focuses Kitty/Chrome/Obsidian/Gemini/Notion using native Lua and direct commands. Webapp class matching assumes Chrome's Default profile; check hyprctl clients if another profile is used.
+Super+R launches installed Wofi. Super+Q/Return opens a new Kitty. Super+C closes a window.
+Super+J focuses down; toggle split moved to Super+Shift+J to avoid conflict.
+Alt+J/K moves the current workspace between monitors. Super+Shift+H/L moves only the focused window to the left/right monitor.
+Super+Ctrl+R reloads configuration without depending on a terminal's session environment.
+Super+Shift+X locks the screen.
+
+Hypridle, Hyprlock, Hyprsunset and the desktop portal retain their own .conf formats.
+The lock screen uses solid colors instead of external theme/background files.
+Hypridle is optional (commented in autostart.lua): locks at 300 seconds and turns displays off at 330 seconds.
+Waybar starts with Hyprland; its configuration and styling live in ~/.config/waybar.
+No wallpaper service, screensaver, theme imports, shader effects, or unavailable inherited defaults are started.
+Brightness key commands require brightnessctl (currently absent). Hyprsunset is also not installed or started.
+The unavailable custom screen-share picker was omitted so the portal can use its default.
+
+Check: Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
+Reload: hyprctl -i 0 reload
+Errors: hyprctl -i 0 configerrors
+Input-method environment and autostart changes take full effect on the next desktop login.
