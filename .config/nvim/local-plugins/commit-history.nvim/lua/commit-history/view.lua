@@ -50,6 +50,50 @@ local function merge_key(msides)
     .. side_key(msides.base)
 end
 
+local function in_view_tab(win)
+  local tab = api.nvim_win_get_tabpage(win)
+  for _, view in pairs(M.views) do
+    if view.tab == tab then
+      return true
+    end
+  end
+  return false
+end
+
+local function scrub_winbar(win)
+  if
+    api.nvim_win_is_valid(win)
+    and vim.startswith(vim.wo[win].winbar, "%#CommitHistory")
+    and not in_view_tab(win)
+  then
+    vim.wo[win].winbar = ""
+  end
+end
+
+local winbar_guard = false
+
+local function guard_winbars()
+  if winbar_guard then
+    return
+  end
+  winbar_guard = true
+  local group = api.nvim_create_augroup("CommitHistoryWinbarGuard", { clear = true })
+  api.nvim_create_autocmd("BufWinEnter", {
+    group = group,
+    callback = function(ev)
+      for _, win in ipairs(vim.fn.win_findbuf(ev.buf)) do
+        scrub_winbar(win)
+      end
+    end,
+  })
+  api.nvim_create_autocmd("WinEnter", {
+    group = group,
+    callback = function()
+      scrub_winbar(api.nvim_get_current_win())
+    end,
+  })
+end
+
 local function current_view()
   local tab = api.nvim_get_current_tabpage()
   for _, view in pairs(M.views) do
@@ -61,6 +105,7 @@ end
 
 function M.open()
   highlights.setup()
+  guard_winbars()
   job.max_jobs = config.options.max_jobs
   local current = current_view()
   if current then

@@ -387,6 +387,13 @@ for _, b in ipairs(vim.api.nvim_list_bufs()) do
 end
 check(leftover == 0, "closing wipes scratch buffers")
 check(#vim.api.nvim_list_tabpages() == 1, "closing removes the tab")
+vim.cmd("tabnew")
+vim.cmd("edit " .. vim.fn.fnameescape(P .. "keep.go"))
+check(
+  vim.wo.winbar:find("CommitHistory", 1, true) == nil,
+  "a working copy file opened after closing the view doesn't inherit its winbar"
+)
+vim.cmd("tabclose")
 
 view = require("commit-history").open()
 wait_shown("reopened view")
