@@ -1,46 +1,33 @@
 return {
-	"nvim-treesitter/nvim-treesitter",
+  "nvim-treesitter/nvim-treesitter",
+  branch = "main",
+  lazy = false,
+  build = ":TSUpdate",
+  config = function()
+    local treesitter = require("nvim-treesitter")
+    treesitter.setup({})
+    if vim.fn.executable("tree-sitter") == 1 then
+      treesitter.install({
+        "lua",
+        "vim",
+        "vimdoc",
+        "go",
+        "json",
+        "html",
+        "css",
+        "markdown",
+        "markdown_inline",
+      })
+    end
 
-	-- The 'build' command is crucial. It tells lazy.nvim to run the
-	-- ':TSUpdate' command automatically after a fresh installation or update,
-	-- which is what compiles the necessary language parsers.
-	build = ":TSUpdate",
-
-	-- Run the configuration function when Neovim starts.
-	config = function()
-		local configs = require("nvim-treesitter.configs")
-
-		configs.setup({
-			-- Specify which parsers to automatically install (language names).
-			-- This is what you were working on with 'vim' and 'vimdoc'.
-			ensure_installed = {
-				"lua",
-				"vim",
-				"vimdoc",
-				"go",
-				"json",
-				"html",
-				"css",
-				"markdown",
-				"markdown_inline",
-			},
-
-			-- Install parsers synchronously (recommended).
-			sync_install = true,
-
-			-- Enable the Tree-sitter modules you want:
-			highlight = {
-				enable = true, -- Enables syntax highlighting
-				additional_vim_regex_highlighting = false,
-			},
-			-- indent = {
-			-- 	enable = true, -- Enables smart indentation
-			-- },
-
-			-- Optional: Enable the 'textobjects' module, which is another plugin.
-			-- You would usually configure this in a separate plugin entry,
-			-- but this shows how to integrate it if you had the dependency.
-			-- textobjects = { enable = true },
-		})
-	end,
+    vim.api.nvim_create_autocmd("FileType", {
+      group = vim.api.nvim_create_augroup("DotfilesTreesitter", { clear = true }),
+      callback = function(event)
+        local lang = vim.treesitter.language.get_lang(vim.bo[event.buf].filetype)
+        if lang and vim.treesitter.language.add(lang) then
+          vim.treesitter.start(event.buf, lang)
+        end
+      end,
+    })
+  end,
 }
