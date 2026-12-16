@@ -76,7 +76,8 @@ map('n', '<leader>ca', vim.lsp.buf.code_action, { desc = "LSP code action" })
 
 
 -- Google Snacks
-local gs = require('google-snacks')
+local has_google_snacks, gs = pcall(require, 'google-snacks')
+if has_google_snacks then
 
 -- CITC (Google-specific Version Control/Workspace) Commands
 map("n", "<leader>hw", function() gs.citc.workspaces() end, { desc = "Fig Workspaces" })
@@ -103,6 +104,7 @@ map("n", "<leader>hs", function() gs.fig.status() end, { desc = "Fig Diff" })
 -- Comments
 map("n", "<leader>cl", function() gs.comments.list() end, { desc = "Comments" })
 map("n", "<leader>clu", function() gs.comments.list({ resolved = false }) end, { desc = "Comments (unresolved)" })
+end
 
 -- Blaze (Google-specific Build System) Commands
 -- map("n", "<leader>b", function() gs.blaze.build() end, { desc = "blaze build" })
