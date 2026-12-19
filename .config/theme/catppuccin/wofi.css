@@ -1,0 +1,9 @@
+@define-color wofi_bg rgba(30, 30, 46, 0.88);
+@define-color wofi_input_bg rgba(17, 17, 27, 0.78);
+@define-color wofi_border rgba(137, 180, 250, 0.55);
+@define-color wofi_input_border rgba(88, 91, 112, 0.65);
+@define-color wofi_divider rgba(88, 91, 112, 0.40);
+@define-color wofi_hover rgba(49, 50, 68, 0.55);
+@define-color wofi_selected rgba(137, 180, 250, 0.18);
+@define-color wofi_focus_ring rgba(137, 180, 250, 0.35);
+@define-color wofi_sheen rgba(205, 214, 244, 0.08);

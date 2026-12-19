@@ -43,6 +43,11 @@ for i, key in enumerate(['surface', *ansi, 'fg', 'muted', *ansi, 'fg']):
 (out / 'kitty.conf').write_text(''.join(
     f'{key} #{p[value]}\n' for key, value in kitty.items()))
 
+def rgba(hex_color, alpha):
+    r, g, b = bytes.fromhex(hex_color)
+    return f'rgba({r}, {g}, {b}, {alpha})'
+
+
 rgb = ', '.join(map(str, bytes.fromhex(p['surface'])))
 (out / 'notifications.css').write_text(""":root {{
   --cc-bg: #{base};
@@ -60,6 +65,20 @@ rgb = ', '.join(map(str, bytes.fromhex(p['surface'])))
   --border-radius: 10px;
 }}
 """.format(rgb=rgb, **p))
+(out / 'wofi.css').write_text(''.join(
+    f'@define-color wofi_{name} {rgba(p[key], alpha)};\n'
+    for name, key, alpha in [
+        ('bg', 'base', '0.88'),
+        ('input_bg', 'deep', '0.78'),
+        ('border', 'accent', '0.55'),
+        ('input_border', 'edge', '0.65'),
+        ('divider', 'edge', '0.40'),
+        ('hover', 'surface', '0.55'),
+        ('selected', 'accent', '0.18'),
+        ('focus_ring', 'accent', '0.35'),
+        ('sheen', 'fg', '0.08'),
+    ]
+))
 
 link = root / f'.active-{os.getpid()}'
 link.symlink_to(args.name)
