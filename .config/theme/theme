@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tomllib
+
+root = Path(__file__).resolve().parent
+palettes = tomllib.loads((root / 'palettes.toml').read_text())
+active = root / 'active'
+parser = argparse.ArgumentParser(description='Switch desktop colors')
+parser.add_argument('name', nargs='?', choices=palettes)
+parser.add_argument('--no-reload', action='store_true')
+args = parser.parse_args()
+if not args.name:
+    for name in palettes:
+        print('*' if active.resolve() == root / name else ' ', name)
+    raise SystemExit
+
+p = palettes[args.name]
+if not all(re.fullmatch('[0-9a-fA-F]{6}', value) for value in p.values()):
+    parser.error('Use six hex digits per color')
+out = root / args.name
+out.mkdir(exist_ok=True)
+(out / 'colors.css').write_text(''.join(
+    f'@define-color rice_{key} #{value};\n' for key, value in p.items()))
+(out / 'colors.lua').write_text('return {\n' + ''.join(
+    f'    {key} = "{value}",\n' for key, value in p.items()) + '}\n')
+(out / 'lock.conf').write_text(''.join(
+    f'$rice_{key} = rgba({value}ff)\n' for key, value in p.items()))
+
+kitty = dict(background='base', foreground='fg', cursor='accent',
+             cursor_text_color='base', selection_foreground='base',
+             selection_background='accent', url_color='cyan',
+             active_border_color='accent', inactive_border_color='edge',
+             active_tab_background='accent', active_tab_foreground='base',
+             inactive_tab_background='surface', inactive_tab_foreground='fg')
+ansi = 'red green yellow blue purple cyan'.split()
+for i, key in enumerate(['surface', *ansi, 'fg', 'muted', *ansi, 'fg']):
+    kitty[f'color{i}'] = key
+(out / 'kitty.conf').write_text(''.join(
+    f'{key} #{p[value]}\n' for key, value in kitty.items()))
+
+rgb = ', '.join(map(str, bytes.fromhex(p['surface'])))
+(out / 'notifications.css').write_text(""":root {{
+  --cc-bg: #{base};
+  --noti-border-color: #{edge};
+  --noti-bg: {rgb};
+  --noti-bg-alpha: 0.96;
+  --noti-bg-darker: #{deep};
+  --noti-bg-hover: #{hover};
+  --noti-bg-focus: #{hover};
+  --noti-close-bg: #{hover};
+  --noti-close-bg-hover: #{edge};
+  --text-color: #{fg};
+  --text-color-disabled: #{muted};
+  --bg-selected: #{accent};
+  --border-radius: 10px;
+}}
+""".format(rgb=rgb, **p))
+
+link = root / f'.active-{os.getpid()}'
+link.symlink_to(args.name)
+link.replace(active)
+print('Active theme', args.name)
+if not args.no_reload:
+    for process, command in [('Hyprland', ['hyprctl', 'reload']),
+                             ('waybar', ['pkill', '-USR2', '-x', 'waybar']),
+                             ('swaync', ['swaync-client', '-rs']),
+                             ('kitty', ['pkill', '-USR1', '-x', 'kitty'])]:
+        if not shutil.which(command[0]) or subprocess.call(
+                ['pgrep', '-u', str(os.getuid()), '-x', process],
+                stdout=subprocess.DEVNULL):
+            continue
+        if command[0] == 'pkill':
+            command.extend(['-u', str(os.getuid())])
+        try:
+            subprocess.run(command, check=True, timeout=5)
+        except subprocess.SubprocessError as error:
+            print('Reload failed for', process, error)

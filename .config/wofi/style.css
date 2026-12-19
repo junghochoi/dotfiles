@@ -1,0 +1,15 @@
+@import url("../theme/active/colors.css");
+
+window {
+    background-color: @rice_base;
+    color: @rice_fg;
+    border: 2px solid @rice_accent;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 13px;
+}
+#outer-box { padding: 12px; }
+#input { margin-bottom: 10px; }
+#entry { padding: 6px; }
+#entry:selected { background-color: @rice_hover; }
+#text { color: @rice_fg; }

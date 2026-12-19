@@ -1,0 +1,16 @@
+return {
+    base = "2d353b",
+    deep = "232a2e",
+    surface = "343f44",
+    hover = "475258",
+    edge = "56635f",
+    fg = "d3c6aa",
+    muted = "9da9a0",
+    accent = "a7c080",
+    red = "e67e80",
+    green = "a7c080",
+    yellow = "dbbc7f",
+    blue = "7fbbb3",
+    purple = "d699b6",
+    cyan = "83c092",
+}

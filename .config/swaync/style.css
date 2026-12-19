@@ -1,0 +1,92 @@
+@import url("file:///etc/xdg/swaync/style.css");
+@import url("../theme/active/notifications.css");
+
+:root {
+    --font-size-body: 13px;
+    --font-size-summary: 14px;
+    --notification-icon-size: 40px;
+    --mpris-album-art-icon-size: 56px;
+    --mpris-album-art-overlay: var(--noti-bg-darker);
+    --mpris-button-hover: var(--noti-bg-hover);
+}
+
+.control-center, .notification-row {
+    font-family: sans-serif;
+    font-size: 13px;
+    color: var(--text-color);
+}
+
+.control-center {
+    border: var(--border);
+    padding: 4px;
+}
+
+.widget-title, .widget-dnd {
+    margin: 0 12px;
+    padding: 8px 0;
+}
+
+.widget-title > label {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.widget-title > button {
+    background: var(--noti-bg-hover);
+    color: var(--text-color);
+    padding: 5px 12px;
+    font-size: 12px;
+    transition: background 160ms ease;
+}
+
+.widget-title > button:hover, .widget-dnd switch:checked {
+    background: var(--bg-selected);
+    color: var(--cc-bg);
+}
+
+.widget-dnd label { font-size: 13px; }
+.widget-dnd switch {
+    background: var(--noti-bg-hover);
+    padding: 3px;
+    border-radius: 16px;
+}
+.widget-dnd switch slider {
+    min-height: 16px;
+    min-width: 16px;
+    background: var(--text-color);
+    border-radius: 50%;
+}
+.widget-dnd switch:checked slider { background: var(--cc-bg); }
+
+.widget-mpris, .widget-notifications {
+    margin: 0;
+    padding: 0;
+}
+.widget-mpris .widget-mpris-player {
+    margin: 6px 12px;
+    border: var(--border);
+    box-shadow: none;
+}
+.widget-mpris .widget-mpris-player .mpris-overlay {
+    padding: 10px;
+    color: var(--text-color);
+}
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-title {
+    font-size: 14px;
+}
+.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-subtitle,
+.control-center .control-center-list-placeholder {
+    color: var(--text-color-disabled);
+    font-size: 13px;
+}
+
+.notification-row .notification-background .notification {
+    box-shadow: none;
+}
+.notification-row .notification-background .notification .notification-default-action {
+    padding: 8px;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+    color: var(--text-color-disabled);
+    font-size: 11px;
+}

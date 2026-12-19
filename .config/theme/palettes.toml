@@ -1,0 +1,33 @@
+# Everforest Dark Medium
+[everforest]
+base = "2d353b"
+deep = "232a2e"
+surface = "343f44"
+hover = "475258"
+edge = "56635f"
+fg = "d3c6aa"
+muted = "9da9a0"
+accent = "a7c080"
+red = "e67e80"
+green = "a7c080"
+yellow = "dbbc7f"
+blue = "7fbbb3"
+purple = "d699b6"
+cyan = "83c092"
+
+# Catppuccin Mocha
+[catppuccin]
+base = "1e1e2e"
+deep = "11111b"
+surface = "313244"
+hover = "45475a"
+edge = "585b70"
+fg = "cdd6f4"
+muted = "a6adc8"
+accent = "89b4fa"
+red = "f38ba8"
+green = "a6e3a1"
+yellow = "f9e2af"
+blue = "89b4fa"
+purple = "cba6f7"
+cyan = "94e2d5"

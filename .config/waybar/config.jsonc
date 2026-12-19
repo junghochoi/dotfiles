@@ -5,7 +5,7 @@
     "spacing": 6,
     "modules-left": ["hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["pulseaudio", "network", "battery", "tray"],
+    "modules-right": ["pulseaudio", "network", "battery", "tray", "custom/notifications"],
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
@@ -34,6 +34,26 @@
         "format-charging": "Charging {capacity}%",
         "format-plugged": "AC {capacity}%",
         "states": { "warning": 30, "critical": 15 }
+    },
+    "custom/notifications": {
+        "exec": "swaync-client -swb",
+        "return-type": "json",
+        "restart-interval": 3,
+        "format": "{icon}  {}",
+        "format-icons": {
+            "default": "",
+            "none": "",
+            "notification": "",
+            "dnd-none": "",
+            "dnd-notification": "",
+            "inhibited-none": "",
+            "inhibited-notification": "",
+            "dnd-inhibited-none": "",
+            "dnd-inhibited-notification": ""
+        },
+        "on-click": "swaync-client -t",
+        "on-click-right": "swaync-client -d",
+        "exec-on-event": false
     },
     "tray": { "icon-size": 18, "spacing": 8 }
 }

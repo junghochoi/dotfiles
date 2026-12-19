@@ -1,7 +1,9 @@
+@import url("../theme/active/colors.css");
+
 window {
-    background-color: #181b22;
-    color: #e6edf3;
-    border: 2px solid #33ccff;
+    background-color: @rice_base;
+    color: @rice_fg;
+    border: 2px solid @rice_accent;
     border-radius: 10px;
     font-family: monospace;
     font-size: 13px;
@@ -9,5 +11,5 @@ window {
 #outer-box { padding: 12px; }
 #input { margin-bottom: 10px; }
 #entry { padding: 6px; }
-#entry:selected { background-color: #303642; }
-#text { color: #e6edf3; }
+#entry:selected { background-color: @rice_hover; }
+#text { color: @rice_fg; }

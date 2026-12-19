@@ -14,9 +14,9 @@ local function launch_or_focus(class, command)
     end
 end
 
-bind("SUPER + T", launch_or_focus("^kitty$", "kitty"), "Kitty")
-bind("SUPER + A", launch_or_focus("^google-chrome$", "google-chrome-stable"), "Chrome")
-bind("SUPER + B", launch_or_focus(".*obsidian.*", "obsidian -disable-gpu --enable-wayland-ime"), "Obsidian")
+bind("SUPER + T", launch_or_focus("kitty", "kitty"), "Kitty")
+bind("SUPER + A", launch_or_focus("google-chrome", "google-chrome-stable"), "Chrome")
+bind("SUPER + B", launch_or_focus("obsidian", "obsidian -disable-gpu --enable-wayland-ime"), "Obsidian")
 -- bind("SUPER + G", launch_or_focus("^chrome-gemini.google.com__-Default$", "google-chrome-stable --app=https://gemini.google.com"), "Gemini")
 -- bind("SUPER + N", launch_or_focus("^chrome-www[.]notion[.]so__junghochoi_Home-Page-2-0-18af38c876e7806eae3ee51d732df329-Default$", "google-chrome-stable --app=https://www.notion.so/junghochoi/Home-Page-2-0-18af38c876e7806eae3ee51d732df329"), "Notion")
 --
@@ -26,6 +26,7 @@ bind("SUPER + B", launch_or_focus(".*obsidian.*", "obsidian -disable-gpu --enabl
 bind("SUPER + W", hl.dsp.window.close(), "Close window")
 bind("SUPER + E", hl.dsp.exec_cmd("dolphin"), "File manager")
 bind("SUPER + SPACE", hl.dsp.exec_cmd("wofi --show drun"), "Application launcher")
+bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t"), "Toggle notification center")
 bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Show keyboard shortcuts")
 bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind("SUPER + P", hl.dsp.window.pseudo(), "Toggle pseudotiling")

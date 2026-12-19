@@ -1,3 +1,5 @@
+@import url("../theme/active/colors.css");
+
 * {
     font-family: sans-serif;
     font-size: 13px;
@@ -7,37 +9,49 @@
 }
 
 window#waybar {
-    background: rgba(24, 27, 34, 0.95);
-    color: #e6edf3;
+    background: alpha(@rice_base, 0.95);
+    color: @rice_fg;
 }
 
 #workspaces button {
     padding: 0 10px;
-    color: #a6adbb;
+    color: @rice_muted;
     background: transparent;
     border-bottom: 2px solid transparent;
 }
 
 #workspaces button.active {
-    color: #33ccff;
-    border-bottom: 2px solid #33ccff;
+    color: @rice_accent;
+    border-bottom: 2px solid @rice_accent;
 }
 
-#workspaces button:hover { background: #303642; }
-#workspaces button.urgent { color: #ff7b72; }
+#workspaces button:hover { background: @rice_hover; }
+#workspaces button.urgent { color: @rice_red; }
 
 #clock, #pulseaudio, #network, #battery, #tray {
     padding: 0 10px;
 }
 
-#battery.warning { color: #e3b341; }
-#battery.critical { color: #ff7b72; }
-#battery.charging, #battery.plugged { color: #7ee787; }
-#pulseaudio.muted, #network.disconnected { color: #a6adbb; }
+#battery.warning { color: @rice_yellow; }
+#battery.critical { color: @rice_red; }
+#battery.charging, #battery.plugged { color: @rice_green; }
+#pulseaudio.muted, #network.disconnected { color: @rice_muted; }
 
 tooltip {
-    background: #181b22;
-    border: 1px solid #444c56;
+    background: @rice_base;
+    border: 1px solid @rice_edge;
     border-radius: 6px;
 }
-tooltip label { color: #e6edf3; }
+tooltip label { color: @rice_fg; }
+
+#custom-notifications {
+    font-family: sans-serif, "0xProto Nerd Font Propo";
+    padding: 0 10px;
+    color: @rice_muted;
+}
+#custom-notifications.notification { color: @rice_accent; }
+#custom-notifications.dnd, #custom-notifications.inhibited,
+#custom-notifications.dnd-none, #custom-notifications.dnd-notification {
+    color: @rice_yellow;
+}
+#custom-notifications:hover { background: @rice_hover; }

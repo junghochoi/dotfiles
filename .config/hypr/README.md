@@ -7,7 +7,7 @@ Migrated from ../../.archive_config/hypr; the archive is unchanged.
 - monitors.lua: archived 1440p/144 Hz external display at scale 1, laptop at scale 1.2 on its right.
 - input.lua: US layout, repeat 40/600, numlock, natural scrolling and terminal scroll overrides.
 - appearance.lua: archived 1-pixel gaps and 2-pixel borders; independent colors and default-style decoration.
-- rules.lua: Kitty workspace 1, Chrome 2, Obsidian and Notion 3.
+- rules.lua suppresses maximize events and handles XWayland drag focus.
 - bindings.lua: custom H/J/K/L navigation, Alt movement, Ctrl swaps, app launch/focus, and default utility bindings.
 - environment.lua/autostart.lua: input-method environment and fcitx5 startup.
 

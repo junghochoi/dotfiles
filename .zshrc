@@ -79,3 +79,5 @@ compinit
 # 🪖 Helm Auto completion 
 # ----------------------------
 # source <(helm completion zsh)
+
+alias theme='~/.config/theme/theme'
