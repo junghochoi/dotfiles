@@ -16,6 +16,7 @@ o.tabstop = 2
 
 o.relativenumber = true
 o.number = true
+o.messagesopt = "wait:1000,history:500"
 
 d.config({
 	underline = true,

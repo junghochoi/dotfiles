@@ -21,16 +21,29 @@ vim.opt.rtp:prepend(lazypath)
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
+local work_dir = vim.g.work_config_dir
+local spec = {
+	-- import your plugins
+	{ import = "plugins" },
+}
+if work_dir then
+	table.insert(spec, { import = "work.plugins" })
+end
+
 -- Setup lazy.nvim
 require("lazy").setup({
-	spec = {
-		-- import your plugins
-		{ import = "plugins" },
+	spec = spec,
+	lockfile = work_dir and (work_dir .. "/lazy-lock.json") or nil,
+	performance = {
+		rtp = {
+			paths = work_dir and { work_dir } or {},
+		},
 	},
 	-- Configure any other settings here. See the documentation for more details.
 	-- colorscheme that will be used when installing plugins.
 	install = { colorscheme = { "habamax" } },
 	-- automatically check for plugin updates
-	checker = { enabled = true , notify = false},
+	checker = { enabled = true, notify = false },
+	change_detection = { notify = false },
 })
 

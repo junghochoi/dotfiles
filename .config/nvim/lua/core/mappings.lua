@@ -1,8 +1,8 @@
 vim.g.mapleader = " "
 
 local map = vim.keymap.set
-local fzf_lua = require('fzf-lua')
-local custom_funcs = require('core.custom_functions')
+local fzf_lua = require("fzf-lua")
+local custom_funcs = require("core.custom_functions")
 
 map({ "n", "v" }, ";", ":", { desc = "CMD enter command mode" })
 map({ "n", "v" }, "K", "5k")
@@ -13,17 +13,14 @@ map({ "n", "v" }, "H", "5h")
 map("n", "<leader>rn", vim.lsp.buf.rename, { desc = "Rename Symbol" })
 map("n", "<leader>br", custom_funcs.copy_relative_path, { desc = "Copy relative path to clipboard" })
 
-
---neo-tree
-map("n", "<C-n>", ":Neotree filesystem toggle<CR>")
+-- neo-tree
+map("n", "<C-m>", ":Neotree filesystem toggle<CR>")
 map("n", "<C-n>", ":Neotree filesystem reveal<CR>")
-
 
 -- fzf-lua
 map("n", "<leader>ff", fzf_lua.files, { desc = "fzf_lua files" })
-map("n", "<leader>fg", fzf_lua.live_grep, { desc = "fzf_lua files" })
+map("n", "<leader>fg", fzf_lua.live_grep, { desc = "fzf_lua live grep" })
 map("n", "<leader>fb", fzf_lua.buffers, { desc = "fzf_lua buffers" })
-
 
 -- tmux navigator
 map("n", "<C-h>", "<cmd>TmuxNavigateLeft<cr>")
@@ -53,7 +50,7 @@ map("n", "<leader>e", function()
 end, { desc = "Open Harpoon Quickselect menu" })
 map("n", "<C-a>", function()
   require("harpoon.mark").add_file()
-end, { desc = "Open Harpoon Quickselect menu" })
+end, { desc = "Add file to Harpoon" })
 
 -- Trouble and LSP nvim
 map("n", "<leader>tt", "<cmd>Trouble diagnostics toggle focus=true<cr>", { desc = "Trouble Diagnostics" })
@@ -61,13 +58,10 @@ map(
   "n",
   "<leader>ts",
   "<cmd>Trouble lsp_document_symbols toggle focus=true win.position=left<cr>",
-  { desc = "Trouble Document Symobls" }
+  { desc = "Trouble Document Symbols" }
 )
-map("n", "<leader>td", "<cmd>Trouble lsp_definitions toggle focus=true  <cr>", { desc = "Trouble LSP definitions" })
-map("n", "<leader>tr", "<cmd>Trouble lsp_references toggle focus=true <cr>", { desc = "Trouble LSP References" })
+map("n", "<leader>td", "<cmd>Trouble lsp_definitions toggle focus=true<cr>", { desc = "Trouble LSP definitions" })
+map("n", "<leader>tr", "<cmd>Trouble lsp_references toggle focus=true<cr>", { desc = "Trouble LSP References" })
 map("n", "<leader>th", function() vim.lsp.buf.hover({ border = "rounded" }) end, { desc = "lsp hover" })
 
-map('n', '<leader>ca', vim.lsp.buf.code_action, { desc = "LSP code action" })
-
-
---
+map("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "LSP code action" })

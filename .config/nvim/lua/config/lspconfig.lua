@@ -38,7 +38,6 @@ local servers = {
   -- "clangd"
 }
 
-
 -- lsps with default config
 for _, lsp in ipairs(servers) do
   vim.lsp.config(lsp, {
@@ -61,8 +60,10 @@ vim.lsp.config("lua_ls", {
 })
 vim.lsp.enable(servers)
 
-vim.lsp.config("clangd", {
-  cmd = {"clangd"},
-  capabilities = capabilities
-})
-vim.lsp.enable({ "clangd" })
+if not vim.g.work_config_dir then
+  vim.lsp.config("clangd", {
+    cmd = { "clangd" },
+    capabilities = capabilities,
+  })
+  vim.lsp.enable({ "clangd" })
+end
