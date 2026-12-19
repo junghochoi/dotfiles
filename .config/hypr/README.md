@@ -19,8 +19,8 @@ Super+Ctrl+R reloads configuration without depending on a terminal's session env
 Super+Shift+X locks the screen.
 
 Hypridle, Hyprlock, Hyprsunset and the desktop portal retain their own .conf formats.
-The lock screen uses solid colors instead of external theme/background files.
-Hypridle is optional (commented in autostart.lua): locks at 300 seconds and turns displays off at 330 seconds.
+The lock screen loads a blurred per-theme wallpaper from ~/.config/theme/active/wallpaper (falling back to $rice_deep), with 12-hour clock, date, battery status, fingerprint unlock, and theme colors on all monitors.
+Hypridle starts with Hyprland (autostart.lua): dims display and keyboard backlight at 150 seconds, locks with a 5-second grace period at 300 seconds, turns displays off at 330 seconds, and suspends at 900 seconds.
 Waybar starts with Hyprland; its configuration and styling live in ~/.config/waybar.
 No wallpaper service, screensaver, theme imports, shader effects, or unavailable inherited defaults are started.
 Brightness key commands require brightnessctl (currently absent). Hyprsunset is also not installed or started.
