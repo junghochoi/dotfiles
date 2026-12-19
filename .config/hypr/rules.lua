@@ -4,3 +4,10 @@ hl.window_rule({
     match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
+hl.layer_rule({
+    name = "wofi-frosted",
+    match = { namespace = "^wofi$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})

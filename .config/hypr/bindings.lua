@@ -25,7 +25,7 @@ bind("SUPER + B", launch_or_focus("obsidian", "obsidian -disable-gpu --enable-wa
 -- bind("SUPER + Return", hl.dsp.exec_cmd("kitty"), "New terminal")
 bind("SUPER + W", hl.dsp.window.close(), "Close window")
 bind("SUPER + E", hl.dsp.exec_cmd("dolphin"), "File manager")
-bind("SUPER + SPACE", hl.dsp.exec_cmd("wofi --show drun"), "Application launcher")
+bind("SUPER + SPACE", hl.dsp.exec_cmd("pkill -x wofi || wofi --show drun"), "Application launcher")
 bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t"), "Toggle notification center")
 bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Show keyboard shortcuts")
 bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")

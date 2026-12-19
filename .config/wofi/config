@@ -1,0 +1,14 @@
+show=drun
+width=600
+height=420
+location=center
+prompt=Search apps...
+matching=fuzzy
+insensitive=true
+allow_images=true
+image_size=24
+hide_scroll=true
+no_actions=true
+term=kitty
+gtk_dark=true
+line_wrap=off
