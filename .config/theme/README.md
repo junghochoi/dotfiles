@@ -38,7 +38,7 @@ Paths in the middle column are relative to `~/dotfiles/.config/`.
 | `colors.lua` | `hypr/appearance.lua` | `hyprctl reload` |
 | `colors.css` | `waybar/style.css` | Waybar receives SIGUSR2 |
 | `colors.css` | `hypr/keybindings.css` | Next shortcut menu |
-| `colors.css`, `wofi.css` | `wofi/style.css` | Next launcher |
+| `wofi.css` | `wofi/style.css` (symlink) | Next launcher |
 | `notifications.css` | `swaync/style.css` | `swaync-client -rs` |
 | `kitty.conf` | `kitty/kitty.conf` | Kitty receives SIGUSR1 |
 | `lock.conf` | `hypr/hyprlock.conf` | Next lock screen |

@@ -1,9 +1,128 @@
-@define-color wofi_bg rgba(45, 53, 59, 0.88);
-@define-color wofi_input_bg rgba(35, 42, 46, 0.78);
-@define-color wofi_border rgba(167, 192, 128, 0.55);
-@define-color wofi_input_border rgba(86, 99, 95, 0.65);
-@define-color wofi_divider rgba(86, 99, 95, 0.40);
-@define-color wofi_hover rgba(52, 63, 68, 0.55);
-@define-color wofi_selected rgba(167, 192, 128, 0.18);
+@define-color rice_base #2d353b;
+@define-color rice_deep #232a2e;
+@define-color rice_surface #343f44;
+@define-color rice_hover #475258;
+@define-color rice_edge #56635f;
+@define-color rice_fg #d3c6aa;
+@define-color rice_muted #9da9a0;
+@define-color rice_accent #a7c080;
+@define-color rice_red #e67e80;
+@define-color rice_green #a7c080;
+@define-color rice_yellow #dbbc7f;
+@define-color rice_blue #7fbbb3;
+@define-color rice_purple #d699b6;
+@define-color rice_cyan #83c092;
+@define-color wofi_bg rgba(45, 53, 59, 0.90);
+@define-color wofi_input_bg rgba(35, 42, 46, 0.85);
+@define-color wofi_border rgba(167, 192, 128, 0.65);
+@define-color wofi_input_border rgba(86, 99, 95, 0.70);
+@define-color wofi_divider rgba(86, 99, 95, 0.45);
+@define-color wofi_hover rgba(52, 63, 68, 0.60);
+@define-color wofi_selected rgba(167, 192, 128, 0.20);
 @define-color wofi_focus_ring rgba(167, 192, 128, 0.35);
 @define-color wofi_sheen rgba(211, 198, 170, 0.08);
+
+* {
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 14px;
+    outline-style: none;
+}
+
+window {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    color: @rice_fg;
+}
+
+#outer-box {
+    margin: 0;
+    padding: 14px;
+    background-color: @wofi_bg;
+    background-image: none;
+    border: 2px solid @wofi_border;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 @wofi_sheen;
+}
+
+#input {
+    margin: 0 0 12px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid @wofi_input_border;
+    background-color: @wofi_input_bg;
+    background-image: none;
+    color: @rice_fg;
+    caret-color: @rice_accent;
+    box-shadow: none;
+    font-size: 15px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+#input:focus {
+    border-color: @rice_accent;
+    box-shadow: 0 0 0 1px @wofi_focus_ring;
+}
+
+#input > image.left {
+    color: @rice_muted;
+    margin-right: 10px;
+}
+
+#input:focus > image.left {
+    color: @rice_accent;
+}
+
+#input > image.right {
+    color: @rice_muted;
+}
+
+#scroll {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid @wofi_divider;
+    background-color: transparent;
+    background-image: none;
+}
+
+#inner-box {
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    background-image: none;
+}
+
+#entry {
+    margin: 2px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border-left: 3px solid transparent;
+    background-color: transparent;
+    background-image: none;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+#entry:hover {
+    background-color: @wofi_hover;
+}
+
+#entry:selected {
+    background-color: @wofi_selected;
+    border-left: 3px solid @rice_accent;
+}
+
+#img {
+    margin-right: 12px;
+    background-color: transparent;
+}
+
+#text {
+    margin: 0;
+    color: @rice_fg;
+    background-color: transparent;
+}
+
+#entry:selected #text {
+    color: @rice_accent;
+    font-weight: 700;
+}
