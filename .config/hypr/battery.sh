@@ -21,10 +21,4 @@ else
     color=$(color_for green a6e3a1)
 fi
 
-if [ "$cap" -lt 10 ]; then
-    text=" ${cap}% "
-else
-    text="${cap}%"
-fi
-
-printf '<span foreground="%s"><b>%s</b></span>\n' "$color" "$text"
+printf '<span foreground="%s"><b>%s%%</b></span>\n' "$color" "$cap"
