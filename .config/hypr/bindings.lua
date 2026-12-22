@@ -35,6 +35,7 @@ bind("SUPER + ALT + E", require("equalize"), "Equalize tiles")
 bind("SUPER + M", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Toggle maximize")
 bind("SUPER + CTRL + R", hl.dsp.reload_config(), "Reload configuration")
 bind("SUPER + SHIFT + X", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
+bind("SUPER + ESCAPE", hl.dsp.exec_cmd("$HOME/.config/wlogout/toggle.sh"), "Power menu")
 
 for key, direction in pairs({ H = "left", J = "down", K = "up", L = "right" }) do
     bind("SUPER + " .. key, hl.dsp.focus({ direction = direction }), "Focus " .. direction)

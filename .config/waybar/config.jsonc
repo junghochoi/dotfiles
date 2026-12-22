@@ -5,7 +5,7 @@
     "spacing": 6,
     "modules-left": ["hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["pulseaudio", "network", "battery", "tray", "custom/notifications"],
+    "modules-right": ["pulseaudio", "network", "battery", "tray", "custom/notifications", "custom/power"],
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
@@ -54,6 +54,12 @@
         "on-click": "swaync-client -t",
         "on-click-right": "swaync-client -d",
         "exec-on-event": false
+    },
+    "custom/power": {
+        "format": "",
+        "tooltip": true,
+        "tooltip-format": "Power menu",
+        "on-click": "$HOME/.config/wlogout/toggle.sh"
     },
     "tray": { "icon-size": 18, "spacing": 8 }
 }

@@ -55,3 +55,13 @@ tooltip label { color: @rice_fg; }
     color: @rice_yellow;
 }
 #custom-notifications:hover { background: @rice_hover; }
+
+#custom-power {
+    font-family: sans-serif, "0xProto Nerd Font Propo", "JetBrainsMono Nerd Font";
+    padding: 0 12px 0 10px;
+    color: @rice_muted;
+}
+#custom-power:hover {
+    background: @rice_hover;
+    color: @rice_red;
+}

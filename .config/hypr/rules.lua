@@ -17,3 +17,10 @@ hl.layer_rule({
     ignore_alpha = 0.2,
     animation = "fade",
 })
+hl.layer_rule({
+    name = "wlogout-frosted",
+    match = { namespace = "^logout_dialog$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})

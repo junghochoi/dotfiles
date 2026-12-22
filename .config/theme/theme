@@ -253,6 +253,153 @@ window#osd progressbar.segmented progress {{
     **p,
 ))
 
+wlogout_svg_paths = {
+    'lock': (
+        '<rect x="5" y="11" width="14" height="10" rx="2"/>'
+        '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+        '<circle cx="12" cy="16" r="1" fill="{color}" stroke="none"/>'
+    ),
+    'logout': (
+        '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>'
+        '<polyline points="16 17 21 12 16 7"/>'
+        '<line x1="21" y1="12" x2="9" y2="12"/>'
+    ),
+    'suspend': (
+        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    ),
+    'reboot': (
+        '<path d="M21 12a9 9 0 1 1-2.64-6.36"/>'
+        '<polyline points="21 3 21 9 15 9"/>'
+    ),
+    'shutdown': (
+        '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>'
+        '<line x1="12" y1="2" x2="12" y2="12"/>'
+    ),
+}
+wlogout_focus_colors = {
+    'lock': p['accent'],
+    'logout': p['accent'],
+    'suspend': p['accent'],
+    'reboot': p['yellow'],
+    'shutdown': p['red'],
+}
+wlogout_icons_dir = out / 'wlogout-icons'
+wlogout_icons_dir.mkdir(exist_ok=True)
+for icon_name, body in wlogout_svg_paths.items():
+    for suffix, hex_color in [('', p['fg']), ('-focus', wlogout_focus_colors[icon_name])]:
+        color = f'#{hex_color}'
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
+            f'viewBox="0 0 24 24" fill="none" stroke="{color}" '
+            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+            f'{body.format(color=color)}</svg>\n'
+        )
+        (wlogout_icons_dir / f'{icon_name}{suffix}.svg').write_text(svg)
+
+(out / 'wlogout.css').write_text("""* {{
+    background-image: none;
+    box-shadow: none;
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    outline-style: none;
+}}
+
+window {{
+    background-color: {backdrop};
+    color: #{fg};
+}}
+
+button {{
+    color: #{fg};
+    background-color: {card_bg};
+    border: 2px solid {card_border};
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 {sheen};
+    background-repeat: no-repeat;
+    background-position: center 32%;
+    background-size: 32%;
+    padding-top: 96px;
+    padding-bottom: 12px;
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}}
+
+button:focus,
+button:active,
+button:hover {{
+    background-color: {card_focus_bg};
+    border-color: #{accent};
+    color: #{accent};
+    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {accent_ring};
+}}
+
+#lock {{
+    background-image: image(url("wlogout-icons/lock.svg"));
+}}
+
+#lock:focus,
+#lock:active,
+#lock:hover {{
+    background-image: image(url("wlogout-icons/lock-focus.svg"));
+}}
+
+#logout {{
+    background-image: image(url("wlogout-icons/logout.svg"));
+}}
+
+#logout:focus,
+#logout:active,
+#logout:hover {{
+    background-image: image(url("wlogout-icons/logout-focus.svg"));
+}}
+
+#suspend {{
+    background-image: image(url("wlogout-icons/suspend.svg"));
+}}
+
+#suspend:focus,
+#suspend:active,
+#suspend:hover {{
+    background-image: image(url("wlogout-icons/suspend-focus.svg"));
+}}
+
+#reboot {{
+    background-image: image(url("wlogout-icons/reboot.svg"));
+}}
+
+#reboot:focus,
+#reboot:active,
+#reboot:hover {{
+    background-image: image(url("wlogout-icons/reboot-focus.svg"));
+    border-color: #{yellow};
+    color: #{yellow};
+    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {yellow_ring};
+}}
+
+#shutdown {{
+    background-image: image(url("wlogout-icons/shutdown.svg"));
+}}
+
+#shutdown:focus,
+#shutdown:active,
+#shutdown:hover {{
+    background-image: image(url("wlogout-icons/shutdown-focus.svg"));
+    border-color: #{red};
+    color: #{red};
+    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {red_ring};
+}}
+""".format(
+    backdrop=rgba(p['deep'], '0.55'),
+    card_bg=rgba(p['base'], '0.88'),
+    card_border=rgba(p['edge'], '0.70'),
+    card_focus_bg=rgba(p['surface'], '0.94'),
+    sheen=rgba(p['fg'], '0.08'),
+    sheen_focus=rgba(p['fg'], '0.14'),
+    accent_ring=rgba(p['accent'], '0.35'),
+    yellow_ring=rgba(p['yellow'], '0.35'),
+    red_ring=rgba(p['red'], '0.35'),
+    **p,
+))
 
 link = root / f'.active-{os.getpid()}'
 link.symlink_to(args.name)
