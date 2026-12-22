@@ -12,3 +12,10 @@ hl.config({
     dwindle = { preserve_split = true },
     animations = { enabled = true },
 })
+
+hl.window_rule({
+    name = "maximized-border",
+    match = { fullscreen_state_internal = 1 },
+    border_color = "rgb(ffb347)",
+    border_size = 3,
+})

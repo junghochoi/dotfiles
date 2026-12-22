@@ -16,7 +16,7 @@ end
 
 bind("SUPER + T", launch_or_focus("kitty", "kitty"), "Kitty")
 bind("SUPER + A", launch_or_focus("google-chrome", "google-chrome-stable"), "Chrome")
-bind("SUPER + B", launch_or_focus("obsidian", "obsidian -disable-gpu --enable-wayland-ime"), "Obsidian")
+bind("SUPER + B", launch_or_focus("md.obsidian.Obsidian", "obsidian -disable-gpu --enable-wayland-ime"), "Obsidian")
 -- bind("SUPER + G", launch_or_focus("^chrome-gemini.google.com__-Default$", "google-chrome-stable --app=https://gemini.google.com"), "Gemini")
 -- bind("SUPER + N", launch_or_focus("^chrome-www[.]notion[.]so__junghochoi_Home-Page-2-0-18af38c876e7806eae3ee51d732df329-Default$", "google-chrome-stable --app=https://www.notion.so/junghochoi/Home-Page-2-0-18af38c876e7806eae3ee51d732df329"), "Notion")
 --
@@ -30,8 +30,9 @@ bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t"), "Toggle notification cent
 bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Show keyboard shortcuts")
 bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind("SUPER + P", hl.dsp.window.pseudo(), "Toggle pseudotiling")
-bind("SUPER + SHIFT + J", hl.dsp.layout("togglesplit"), "Toggle split")
--- bind("SUPER + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), "Exit Hyprland")
+bind("SUPER + ALT + R", hl.dsp.layout("togglesplit"), "Toggle split")
+bind("SUPER + ALT + E", require("equalize"), "Equalize tiles")
+bind("SUPER + M", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Toggle maximize")
 bind("SUPER + CTRL + R", hl.dsp.reload_config(), "Reload configuration")
 bind("SUPER + SHIFT + X", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
 

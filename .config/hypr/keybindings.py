@@ -38,7 +38,7 @@ def entries():
     rows.append("── WINDOW MANAGEMENT · H/J/K/L = left/down/up/right ──")
     for action in ("Focus", "Move window", "Swap window"):
         show([f"{action} {direction}" for direction in ("left", "down", "up", "right")], action)
-    show(["Close window", "Toggle floating", "Toggle split"])
+    show(["Close window", "Toggle floating", "Toggle split", "Equalize tiles"])
 
     rows.append("── WORKSPACE MANAGEMENT ──")
     show([f"Workspace {i}" for i in range(1, 11)], "Switch workspace (0 = 10)")
