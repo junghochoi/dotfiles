@@ -1,6 +1,7 @@
 hl.on("hyprland.start", function()
     hl.exec_cmd("pgrep -x fcitx5 >/dev/null || fcitx5 -d")
     hl.exec_cmd("if command -v swaync >/dev/null && ! pgrep -x swaync >/dev/null; then exec swaync; fi")
+    hl.exec_cmd("if command -v swayosd-server >/dev/null && ! pgrep -x swayosd-server >/dev/null; then exec swayosd-server --top-margin 0.06; fi")
     hl.exec_cmd("pgrep -x waybar >/dev/null || waybar")
     hl.exec_cmd("pgrep -x hypridle >/dev/null || hypridle")
 end)

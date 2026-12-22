@@ -60,20 +60,29 @@ bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), "Previous workspac
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
+local function osd_or(osd_args, fallback)
+    return "(command -v swayosd-client >/dev/null && pgrep -x swayosd-server >/dev/null && swayosd-client "
+        .. osd_args
+        .. ") || ("
+        .. fallback
+        .. ")"
+end
+
 for key, command in pairs({
-    XF86AudioRaiseVolume = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",
-    XF86AudioLowerVolume = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
-    XF86AudioMute = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-    XF86AudioMicMute = "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+    XF86AudioRaiseVolume = osd_or("--output-volume raise --max-volume 100", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+    XF86AudioLowerVolume = osd_or("--output-volume lower", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    XF86MonBrightnessUp = osd_or("--brightness raise", "command -v brightnessctl >/dev/null && brightnessctl -e4 -n2 set 5%+"),
+    XF86MonBrightnessDown = osd_or("--brightness lower", "command -v brightnessctl >/dev/null && brightnessctl -e4 -n2 set 5%-"),
 }) do
     hl.bind(key, hl.dsp.exec_cmd(command), { locked = true, repeating = true })
 end
 for key, command in pairs({
-    XF86AudioNext = "playerctl next", XF86AudioPrev = "playerctl previous",
-    XF86AudioPlay = "playerctl play-pause", XF86AudioPause = "playerctl play-pause",
+    XF86AudioMute = osd_or("--output-volume mute-toggle", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+    XF86AudioMicMute = osd_or("--input-volume mute-toggle", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
+    XF86AudioNext = osd_or("--playerctl next", "playerctl next"),
+    XF86AudioPrev = osd_or("--playerctl prev", "playerctl previous"),
+    XF86AudioPlay = osd_or("--playerctl play-pause", "playerctl play-pause"),
+    XF86AudioPause = osd_or("--playerctl play-pause", "playerctl play-pause"),
 }) do
     hl.bind(key, hl.dsp.exec_cmd(command), { locked = true })
 end
--- Brightness keys require brightnessctl; keep them guarded until it is installed.
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("command -v brightnessctl >/dev/null && brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("command -v brightnessctl >/dev/null && brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })

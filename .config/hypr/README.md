@@ -22,8 +22,9 @@ Hypridle, Hyprlock, Hyprsunset and the desktop portal retain their own .conf for
 The lock screen loads a blurred per-theme wallpaper from ~/.config/theme/active/wallpaper (falling back to $rice_deep), with 12-hour clock, date, battery status, fingerprint unlock, and theme colors on all monitors.
 Hypridle starts with Hyprland (autostart.lua): dims display and keyboard backlight at 150 seconds, locks with a 5-second grace period at 300 seconds, turns displays off at 330 seconds, and suspends at 900 seconds.
 Waybar starts with Hyprland; its configuration and styling live in ~/.config/waybar.
+SwayOSD starts with Hyprland (top center, below Waybar) and handles volume, brightness, and media OSD popups with frosted blur in rules.lua and theme styling in ~/.config/swayosd; keys fall back to wpctl, brightnessctl, and playerctl if SwayOSD is not running.
 No wallpaper service, screensaver, theme imports, shader effects, or unavailable inherited defaults are started.
-Brightness key commands require brightnessctl (currently absent). Hyprsunset is also not installed or started.
+Brightness keys use SwayOSD (with brightnessctl fallback) and work alongside Hypridle's brightnessctl dimming. Hyprsunset is not installed or started.
 The unavailable custom screen-share picker was omitted so the portal can use its default.
 
 Check: Hyprland --verify-config -c ~/.config/hypr/hyprland.lua

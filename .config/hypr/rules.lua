@@ -10,3 +10,10 @@ hl.layer_rule({
     ignore_alpha = 0.2,
     animation = "fade",
 })
+hl.layer_rule({
+    name = "swayosd-frosted",
+    match = { namespace = "^swayosd$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})

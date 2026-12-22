@@ -39,6 +39,7 @@ Paths in the middle column are relative to `~/dotfiles/.config/`.
 | `colors.css` | `waybar/style.css` | Waybar receives SIGUSR2 |
 | `colors.css` | `hypr/keybindings.css` | Next shortcut menu |
 | `wofi.css` | `wofi/style.css` (symlink) | Next launcher |
+| `swayosd.css` | `swayosd/style.css` (symlink) | `swayosd-server` restarts |
 | `notifications.css` | `swaync/style.css` | `swaync-client -rs` |
 | `kitty.conf` | `kitty/kitty.conf` | Kitty receives SIGUSR1 |
 | `lock.conf` | `hypr/hyprlock.conf` | Next lock screen |
@@ -62,7 +63,7 @@ touching the live desktop, run this from the theme directory in a subshell.
   for name in everforest catppuccin; do
     ./theme "$name" --no-reload
     test "$(readlink active)" = "$name"
-    for file in colors.css colors.lua notifications.css kitty.conf lock.conf; do
+    for file in colors.css colors.lua notifications.css wofi.css swayosd.css kitty.conf lock.conf; do
       test -s "active/$file"
     done
     luac -p active/colors.lua
