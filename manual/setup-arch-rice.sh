@@ -11,7 +11,8 @@ OFFICIAL_PKGS=(
     kanshi brightnessctl playerctl
     kitty zsh starship fastfetch btop yazi eza bat zoxide fzf tmux neovim
     fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool
-    qt5ct qt6ct papirus-icon-theme ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
+    adw-gtk-theme python-gobject gtk-layer-shell qt5ct qt6ct qt5-wayland qt6-wayland
+    papirus-icon-theme ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
     stow imagemagick
 )
 
@@ -40,5 +41,6 @@ cd ~/dotfiles && stow --restow .
 systemctl --user daemon-reload
 systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
 systemctl --user enable --now swayosd-server.service hyprpaper.service
+systemctl --user restart xdg-desktop-portal xdg-desktop-portal-gtk 2>/dev/null || true
 ~/.config/theme/theme catppuccin
 EOF

@@ -52,6 +52,19 @@ hl.window_rule({
     size = "1120 720",
 })
 hl.window_rule({
+    name = "float-rice-settings",
+    match = { class = "^rice-settings$" },
+    float = true,
+    center = true,
+    size = "940 620",
+})
+hl.window_rule({
+    name = "float-rice-control-center",
+    match = { class = "^rice-control-center$" },
+    float = true,
+    size = "360 520",
+})
+hl.window_rule({
     name = "pip-floating",
     match = { title = "^Picture-in-Picture$" },
     float = true,
@@ -102,6 +115,13 @@ hl.layer_rule({
 hl.layer_rule({
     name = "eww-frosted",
     match = { namespace = "^gtk-layer-shell$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})
+hl.layer_rule({
+    name = "rice-control-center-frosted",
+    match = { namespace = "^rice-control-center$" },
     blur = true,
     ignore_alpha = 0.2,
     animation = "fade",

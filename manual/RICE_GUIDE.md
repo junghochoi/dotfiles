@@ -17,7 +17,8 @@ sudo pacman -S --needed \
   kanshi brightnessctl playerctl \
   kitty zsh starship fastfetch btop yazi eza bat zoxide fzf tmux neovim \
   fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool \
-  qt5ct qt6ct papirus-icon-theme ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji \
+  adw-gtk-theme python-gobject gtk-layer-shell qt5ct qt6ct qt5-wayland qt6-wayland \
+  papirus-icon-theme ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji \
   stow imagemagick
 
 # 2. AUR packages
@@ -45,7 +46,9 @@ If `stow` warns about an existing file in `~/.config/` (for example `~/.config/s
 | `Super + T` / `A` / `B` | Launch or focus Kitty / Chrome / Obsidian |
 | `Super + E` | Dolphin graphical file manager |
 | `Super + Y` | Floating Yazi terminal file manager |
-| `Super + N` | Toggle SwayNC Control Center (quick toggles, sliders, media, notifications) |
+| `Super + N` | Toggle SwayNC Notification Center |
+| `Super + Shift + N` | Toggle macOS-style Control Center popover (Wi-Fi, BT, Night Light, Focus, Dark/Light, Brightness & Sound sliders, Media, Quick Dock) |
+| `Super + ,` | Open System Settings GUI hub (Appearance, Network, Bluetooth, Sound, Displays, Keyboard/IME, Power, System) |
 | `Super + D` | Toggle Desktop Dashboard (Eww widget, or floating Fastfetch + Btop fallback) |
 | `Super + Escape` | Toggle Wlogout power menu (Arrow/Tab + Enter, Esc cancels) |
 | `Super + Shift + X` | Lock screen immediately (`hyprlock`) |
@@ -70,7 +73,7 @@ Laptop lid behavior: closing the lid while connected to `DP-3` disables `eDP-1` 
 
 | Module | Left-click | Right-click | Scroll |
 | --- | --- | --- | --- |
-| Arch icon (`󰣇`) | Wofi app launcher | Desktop dashboard | — |
+| Arch icon (`󰣇`) | Wofi app launcher | System Settings GUI | — |
 | Workspaces | Switch workspace | — | Previous / next workspace |
 | Media (`mpris`) | Play / pause | Next track | Next / previous track |
 | Clock | Toggle short/full date format | Desktop dashboard | Scroll calendar months (in tooltip) |
@@ -78,10 +81,9 @@ Laptop lid behavior: closing the lid while connected to `DP-3` disables `eDP-1` 
 | Volume | Open `pavucontrol` | Mute toggle | Volume up / down |
 | Wi-Fi | Open `nm-connection-editor` | — | — |
 | Bluetooth | Open `blueman-manager` | — | — |
-| Power profile | Cycle Saver / Balanced / Performance | — | — |
-| Night light (`󰖙`/`󰖔`) | Toggle 4000K filter | — | — |
-| Theme icon (`󰔎`) | Toggle Dark / Light | Open Wofi theme picker | — |
-| Bell (`󰂚`) | Open SwayNC Control Center | Toggle Do Not Disturb | — |
+| IME (`EN` / `KO`) | Switch EN / KO (`fcitx5`) | Open `fcitx5-configtool` | — |
+| Control Center (``) | Open macOS Control Center popover | Open System Settings GUI | — |
+| Bell (``) | Open SwayNC Notifications | Toggle Do Not Disturb | — |
 | Power (``) | Open Wlogout power menu | — | — |
 
 ## 4. Global Theme Switcher (`theme`)

@@ -6,7 +6,7 @@ if pkill -u "$(id -u)" -x wlogout 2>/dev/null; then
 fi
 
 read -r h_margin v_margin < <(
-    python3 - <<'PY' 2>/dev/null || echo "488 445"
+    python3 - <<'PY' 2>/dev/null || echo "436 428"
 import json
 import subprocess
 
@@ -26,8 +26,9 @@ try:
 except Exception:
     pass
 
-h_margin = max(48, int((width - 944) / 2))
-v_margin = max(120, int((height - 190) / 2))
+# 5 cards x 192px + 4 x 22px gaps = 1048px wide, 224px tall
+h_margin = max(48, int((width - 1048) / 2))
+v_margin = max(120, int((height - 224) / 2))
 print(h_margin, v_margin)
 PY
 )
@@ -35,7 +36,7 @@ PY
 cd "$HOME/.config/wlogout"
 exec wlogout \
     --buttons-per-row 5 \
-    --column-spacing 16 \
+    --column-spacing 22 \
     --row-spacing 0 \
     --protocol layer-shell \
     --margin-top "$v_margin" \

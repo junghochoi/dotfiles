@@ -20,7 +20,7 @@ window#waybar {
     background: @rice_bg_glass;
     border: 1.5px solid @rice_border_glass;
     border-radius: 14px;
-    padding: 3px 6px;
+    padding: 3px 7px;
     box-shadow: inset 0 1px 0 @rice_sheen;
 }
 
@@ -67,6 +67,9 @@ window#waybar {
     font-weight: 500;
     padding: 0 10px 0 8px;
 }
+window#waybar.empty #window {
+    padding: 0;
+}
 
 #mpris {
     color: @rice_accent2;
@@ -84,7 +87,7 @@ window#waybar {
     font-weight: 700;
     padding: 2px 12px;
     border-radius: 10px;
-    transition: background-color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease;
 }
 #clock:hover {
     background: @rice_surface_glass;
@@ -105,10 +108,9 @@ window#waybar {
 #pulseaudio,
 #network,
 #bluetooth,
+#custom-ime,
 #battery,
-#custom-power-profile,
-#custom-nightlight,
-#custom-theme,
+#custom-control-center,
 #custom-notifications,
 #custom-power,
 #tray {
@@ -125,26 +127,48 @@ window#waybar {
 #bluetooth { color: @rice_accent2; }
 #bluetooth.disabled, #bluetooth.off { color: @rice_muted; }
 
-#custom-power-profile { color: @rice_muted; }
-#custom-power-profile.performance { color: @rice_red; }
-#custom-power-profile.power-saver { color: @rice_green; }
-#custom-power-profile.balanced { color: @rice_accent; }
+#custom-ime {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 2px 8px;
+    margin: 3px 2px;
+    border-radius: 7px;
+    background: @rice_surface_glass;
+    color: @rice_fg;
+    border: 1px solid @rice_border_glass;
+}
+#custom-ime.ko {
+    background: @rice_accent_glass;
+    color: @rice_accent;
+    border-color: @rice_accent;
+}
 
 #battery { color: @rice_fg; }
 #battery.charging, #battery.plugged { color: @rice_green; }
 #battery.warning { color: @rice_yellow; }
 #battery.critical { color: @rice_red; font-weight: 800; }
 
-#custom-nightlight { color: @rice_muted; }
-#custom-nightlight.active { color: @rice_yellow; }
+#custom-control-center {
+    color: @rice_accent;
+    font-size: 14px;
+    padding: 2px 10px;
+}
 
-#custom-theme { color: @rice_accent; }
-#custom-notifications { color: @rice_muted; }
-#custom-notifications.notification { color: @rice_accent; }
+#custom-notifications {
+    color: @rice_fg;
+    padding: 2px 10px;
+}
+#custom-notifications.notification {
+    color: @rice_accent;
+    background: @rice_accent_glass;
+}
 #custom-notifications.dnd,
 #custom-notifications.inhibited,
 #custom-notifications.dnd-none,
-#custom-notifications.dnd-notification { color: @rice_yellow; }
+#custom-notifications.dnd-notification {
+    color: @rice_yellow;
+}
 
 #custom-power {
     color: @rice_red;
@@ -154,10 +178,9 @@ window#waybar {
 #pulseaudio:hover,
 #network:hover,
 #bluetooth:hover,
+#custom-ime:hover,
 #battery:hover,
-#custom-power-profile:hover,
-#custom-nightlight:hover,
-#custom-theme:hover,
+#custom-control-center:hover,
 #custom-notifications:hover {
     background: @rice_surface_glass;
 }
