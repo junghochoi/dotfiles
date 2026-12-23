@@ -17,16 +17,13 @@ end
 bind("SUPER + T", launch_or_focus("kitty", "kitty"), "Kitty")
 bind("SUPER + A", launch_or_focus("google-chrome", "google-chrome-stable"), "Chrome")
 bind("SUPER + B", launch_or_focus("md.obsidian.Obsidian", "obsidian -disable-gpu --enable-wayland-ime"), "Obsidian")
--- bind("SUPER + G", launch_or_focus("^chrome-gemini.google.com__-Default$", "google-chrome-stable --app=https://gemini.google.com"), "Gemini")
--- bind("SUPER + N", launch_or_focus("^chrome-www[.]notion[.]so__junghochoi_Home-Page-2-0-18af38c876e7806eae3ee51d732df329-Default$", "google-chrome-stable --app=https://www.notion.so/junghochoi/Home-Page-2-0-18af38c876e7806eae3ee51d732df329"), "Notion")
---
--- Keep familiar default shortcuts alongside the archived custom bindings.
--- bind("SUPER + Q", hl.dsp.exec_cmd("kitty"), "New terminal")
--- bind("SUPER + Return", hl.dsp.exec_cmd("kitty"), "New terminal")
+
 bind("SUPER + W", hl.dsp.window.close(), "Close window")
 bind("SUPER + E", hl.dsp.exec_cmd("dolphin"), "File manager")
+bind("SUPER + Y", hl.dsp.exec_cmd("kitty --class rice-float -e yazi"), "Yazi file manager")
 bind("SUPER + SPACE", hl.dsp.exec_cmd("pkill -x wofi || wofi --show drun"), "Application launcher")
-bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t"), "Toggle notification center")
+bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t"), "Toggle control center")
+bind("SUPER + D", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/dashboard.sh"), "Toggle dashboard")
 bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Show keyboard shortcuts")
 bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind("SUPER + P", hl.dsp.window.pseudo(), "Toggle pseudotiling")
@@ -36,6 +33,19 @@ bind("SUPER + M", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggl
 bind("SUPER + CTRL + R", hl.dsp.reload_config(), "Reload configuration")
 bind("SUPER + SHIFT + X", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
 bind("SUPER + ESCAPE", hl.dsp.exec_cmd("$HOME/.config/wlogout/toggle.sh"), "Power menu")
+
+-- Rice utilities: screenshots, clipboard, color picker, themes, wallpaper, night light
+bind("Print", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/screenshot.sh region"), "Screenshot region")
+bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/screenshot.sh region"), "Screenshot region")
+bind("SHIFT + Print", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/screenshot.sh screen"), "Screenshot screen")
+bind("CTRL + Print", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/screenshot.sh window"), "Screenshot window")
+bind("SUPER + C", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/clipboard.sh pick"), "Clipboard history")
+bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/clipboard.sh clear"), "Clear clipboard history")
+bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/colorpicker.sh"), "Color picker")
+bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/theme/theme --pick"), "Theme picker")
+bind("SUPER + ALT + T", hl.dsp.exec_cmd("$HOME/.config/theme/theme --toggle"), "Toggle light/dark theme")
+bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/wallpaper.sh"), "Wallpaper picker")
+bind("SUPER + ALT + N", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/nightlight.sh toggle"), "Toggle night light")
 
 for key, direction in pairs({ H = "left", J = "down", K = "up", L = "right" }) do
     bind("SUPER + " .. key, hl.dsp.focus({ direction = direction }), "Focus " .. direction)
@@ -60,6 +70,10 @@ bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Next workspace"
 bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), "Previous workspace")
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Smart laptop lid behavior: clamshell mode when docked, lock & suspend when undocked
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/lid-switch.sh close"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/lid-switch.sh open"), { locked = true })
 
 local function osd_or(osd_args, fallback)
     return "(command -v swayosd-client >/dev/null && pgrep -x swayosd-server >/dev/null && swayosd-client "

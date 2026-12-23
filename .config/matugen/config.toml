@@ -1,0 +1,8 @@
+[config]
+reload_apps = false
+set_wallpaper = false
+
+[config.wallpaper]
+command = "hyprctl"
+arguments = ["hyprpaper", "wallpaper", ",{{image}},cover"]
+set = false

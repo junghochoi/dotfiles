@@ -1,0 +1,23 @@
+:root {
+  --cc-bg: rgba(253, 246, 227, 0.86);
+  --noti-border-color: rgba(189, 195, 175, 0.65);
+  --noti-bg: 230, 226, 204;
+  --noti-bg-alpha: 0.88;
+  --noti-bg-darker: #efebd4;
+  --noti-bg-hover: #d8d3ba;
+  --noti-bg-focus: #d8d3ba;
+  --noti-close-bg: #d8d3ba;
+  --noti-close-bg-hover: #f85552;
+  --text-color: #5c6a72;
+  --text-color-disabled: #829181;
+  --bg-selected: #8da101;
+  --rice-accent: #8da101;
+  --rice-accent2: #35a77c;
+  --rice-red: #f85552;
+  --rice-green: #8da101;
+  --rice-yellow: #dfa000;
+  --rice-base: #fdf6e3;
+  --rice-surface: #e6e2cc;
+  --rice-sheen: rgba(92, 106, 114, 0.09);
+  --border-radius: 14px;
+}

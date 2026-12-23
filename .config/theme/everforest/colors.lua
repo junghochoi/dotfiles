@@ -1,4 +1,7 @@
 return {
+    name = "everforest",
+    mode = "dark",
+    cursor_theme = "Bibata-Modern-Classic",
     base = "2d353b",
     deep = "232a2e",
     surface = "343f44",
@@ -7,6 +10,7 @@ return {
     fg = "d3c6aa",
     muted = "9da9a0",
     accent = "a7c080",
+    accent2 = "83c092",
     red = "e67e80",
     green = "a7c080",
     yellow = "dbbc7f",

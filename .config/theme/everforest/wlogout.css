@@ -8,16 +8,16 @@
 }
 
 window {
-    background-color: rgba(35, 42, 46, 0.55);
+    background-color: rgba(35, 42, 46, 0.58);
     color: #d3c6aa;
 }
 
 button {
     color: #d3c6aa;
     background-color: rgba(45, 53, 59, 0.88);
-    border: 2px solid rgba(86, 99, 95, 0.70);
-    border-radius: 14px;
-    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.08);
+    border: 2px solid rgba(86, 99, 95, 0.68);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.09);
     background-repeat: no-repeat;
     background-position: center 32%;
     background-size: 32%;
@@ -32,61 +32,40 @@ button:hover {
     background-color: rgba(52, 63, 68, 0.94);
     border-color: #a7c080;
     color: #a7c080;
-    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.14), 0 0 0 1px rgba(167, 192, 128, 0.35);
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.15), 0 0 0 1px rgba(167, 192, 128, 0.35);
 }
 
-#lock {
-    background-image: image(url("wlogout-icons/lock.svg"));
-}
+#lock { background-image: image(url("wlogout-icons/lock.svg")); }
+#lock:focus, #lock:active, #lock:hover { background-image: image(url("wlogout-icons/lock-focus.svg")); }
 
-#lock:focus,
-#lock:active,
-#lock:hover {
-    background-image: image(url("wlogout-icons/lock-focus.svg"));
-}
-
-#logout {
-    background-image: image(url("wlogout-icons/logout.svg"));
-}
-
-#logout:focus,
-#logout:active,
-#logout:hover {
+#logout { background-image: image(url("wlogout-icons/logout.svg")); }
+#logout:focus, #logout:active, #logout:hover {
     background-image: image(url("wlogout-icons/logout-focus.svg"));
+    border-color: #83c092;
+    color: #83c092;
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.15), 0 0 0 1px rgba(131, 192, 146, 0.35);
 }
 
-#suspend {
-    background-image: image(url("wlogout-icons/suspend.svg"));
-}
-
-#suspend:focus,
-#suspend:active,
-#suspend:hover {
+#suspend { background-image: image(url("wlogout-icons/suspend.svg")); }
+#suspend:focus, #suspend:active, #suspend:hover {
     background-image: image(url("wlogout-icons/suspend-focus.svg"));
+    border-color: #83c092;
+    color: #83c092;
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.15), 0 0 0 1px rgba(131, 192, 146, 0.35);
 }
 
-#reboot {
-    background-image: image(url("wlogout-icons/reboot.svg"));
-}
-
-#reboot:focus,
-#reboot:active,
-#reboot:hover {
+#reboot { background-image: image(url("wlogout-icons/reboot.svg")); }
+#reboot:focus, #reboot:active, #reboot:hover {
     background-image: image(url("wlogout-icons/reboot-focus.svg"));
     border-color: #dbbc7f;
     color: #dbbc7f;
-    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.14), 0 0 0 1px rgba(219, 188, 127, 0.35);
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.15), 0 0 0 1px rgba(219, 188, 127, 0.35);
 }
 
-#shutdown {
-    background-image: image(url("wlogout-icons/shutdown.svg"));
-}
-
-#shutdown:focus,
-#shutdown:active,
-#shutdown:hover {
+#shutdown { background-image: image(url("wlogout-icons/shutdown.svg")); }
+#shutdown:focus, #shutdown:active, #shutdown:hover {
     background-image: image(url("wlogout-icons/shutdown-focus.svg"));
     border-color: #e67e80;
     color: #e67e80;
-    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.14), 0 0 0 1px rgba(230, 126, 128, 0.35);
+    box-shadow: inset 0 1px 0 rgba(211, 198, 170, 0.15), 0 0 0 1px rgba(230, 126, 128, 0.35);
 }

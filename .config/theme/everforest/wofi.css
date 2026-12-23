@@ -6,21 +6,22 @@
 @define-color rice_fg #d3c6aa;
 @define-color rice_muted #9da9a0;
 @define-color rice_accent #a7c080;
+@define-color rice_accent2 #83c092;
 @define-color rice_red #e67e80;
 @define-color rice_green #a7c080;
 @define-color rice_yellow #dbbc7f;
 @define-color rice_blue #7fbbb3;
 @define-color rice_purple #d699b6;
 @define-color rice_cyan #83c092;
-@define-color wofi_bg rgba(45, 53, 59, 0.90);
-@define-color wofi_input_bg rgba(35, 42, 46, 0.85);
-@define-color wofi_border rgba(167, 192, 128, 0.65);
-@define-color wofi_input_border rgba(86, 99, 95, 0.70);
-@define-color wofi_divider rgba(86, 99, 95, 0.45);
-@define-color wofi_hover rgba(52, 63, 68, 0.60);
-@define-color wofi_selected rgba(167, 192, 128, 0.20);
+@define-color wofi_bg rgba(45, 53, 59, 0.88);
+@define-color wofi_input_bg rgba(35, 42, 46, 0.82);
+@define-color wofi_border rgba(167, 192, 128, 0.70);
+@define-color wofi_input_border rgba(86, 99, 95, 0.65);
+@define-color wofi_divider rgba(86, 99, 95, 0.40);
+@define-color wofi_hover rgba(52, 63, 68, 0.65);
+@define-color wofi_selected rgba(167, 192, 128, 0.22);
 @define-color wofi_focus_ring rgba(167, 192, 128, 0.35);
-@define-color wofi_sheen rgba(211, 198, 170, 0.08);
+@define-color wofi_sheen rgba(211, 198, 170, 0.09);
 
 * {
     font-family: "JetBrainsMono Nerd Font", sans-serif;
@@ -37,18 +38,18 @@ window {
 
 #outer-box {
     margin: 0;
-    padding: 14px;
+    padding: 16px;
     background-color: @wofi_bg;
     background-image: none;
     border: 2px solid @wofi_border;
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: inset 0 1px 0 @wofi_sheen;
 }
 
 #input {
     margin: 0 0 12px 0;
-    padding: 10px 14px;
-    border-radius: 10px;
+    padding: 11px 14px;
+    border-radius: 11px;
     border: 1px solid @wofi_input_border;
     background-color: @wofi_input_bg;
     background-image: none;
@@ -56,7 +57,7 @@ window {
     caret-color: @rice_accent;
     box-shadow: none;
     font-size: 15px;
-    transition: border-color 140ms ease, box-shadow 140ms ease;
+    transition: border-color 100ms ease, box-shadow 100ms ease;
 }
 
 #input:focus {
@@ -94,12 +95,12 @@ window {
 
 #entry {
     margin: 2px 0;
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
     border-left: 3px solid transparent;
     background-color: transparent;
     background-image: none;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color 80ms ease, border-color 80ms ease;
 }
 
 #entry:hover {

@@ -1,0 +1,71 @@
+* {
+    background-image: none;
+    box-shadow: none;
+    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    outline-style: none;
+}
+
+window {
+    background-color: rgba(239, 235, 212, 0.58);
+    color: #5c6a72;
+}
+
+button {
+    color: #5c6a72;
+    background-color: rgba(253, 246, 227, 0.88);
+    border: 2px solid rgba(189, 195, 175, 0.68);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.09);
+    background-repeat: no-repeat;
+    background-position: center 32%;
+    background-size: 32%;
+    padding-top: 96px;
+    padding-bottom: 12px;
+    transition: background-color 60ms ease, border-color 60ms ease, box-shadow 60ms ease, color 60ms ease;
+}
+
+button:focus,
+button:active,
+button:hover {
+    background-color: rgba(230, 226, 204, 0.94);
+    border-color: #8da101;
+    color: #8da101;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.15), 0 0 0 1px rgba(141, 161, 1, 0.35);
+}
+
+#lock { background-image: image(url("wlogout-icons/lock.svg")); }
+#lock:focus, #lock:active, #lock:hover { background-image: image(url("wlogout-icons/lock-focus.svg")); }
+
+#logout { background-image: image(url("wlogout-icons/logout.svg")); }
+#logout:focus, #logout:active, #logout:hover {
+    background-image: image(url("wlogout-icons/logout-focus.svg"));
+    border-color: #35a77c;
+    color: #35a77c;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.15), 0 0 0 1px rgba(53, 167, 124, 0.35);
+}
+
+#suspend { background-image: image(url("wlogout-icons/suspend.svg")); }
+#suspend:focus, #suspend:active, #suspend:hover {
+    background-image: image(url("wlogout-icons/suspend-focus.svg"));
+    border-color: #35a77c;
+    color: #35a77c;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.15), 0 0 0 1px rgba(53, 167, 124, 0.35);
+}
+
+#reboot { background-image: image(url("wlogout-icons/reboot.svg")); }
+#reboot:focus, #reboot:active, #reboot:hover {
+    background-image: image(url("wlogout-icons/reboot-focus.svg"));
+    border-color: #dfa000;
+    color: #dfa000;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.15), 0 0 0 1px rgba(223, 160, 0, 0.35);
+}
+
+#shutdown { background-image: image(url("wlogout-icons/shutdown.svg")); }
+#shutdown:focus, #shutdown:active, #shutdown:hover {
+    background-image: image(url("wlogout-icons/shutdown-focus.svg"));
+    border-color: #f85552;
+    color: #f85552;
+    box-shadow: inset 0 1px 0 rgba(92, 106, 114, 0.15), 0 0 0 1px rgba(248, 85, 82, 0.35);
+}

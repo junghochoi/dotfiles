@@ -3,6 +3,67 @@ hl.window_rule({
     match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
+
+hl.window_rule({
+    name = "float-pavucontrol",
+    match = { class = "^(org\\.pulseaudio\\.pavucontrol|pavucontrol)$" },
+    float = true,
+    center = true,
+    size = "860 560",
+})
+hl.window_rule({
+    name = "float-blueman",
+    match = { class = "^blueman-manager$" },
+    float = true,
+    center = true,
+    size = "760 520",
+})
+hl.window_rule({
+    name = "float-nm-editor",
+    match = { class = "^nm-connection-editor$" },
+    float = true,
+    center = true,
+    size = "760 520",
+})
+hl.window_rule({
+    name = "float-waypaper",
+    match = { class = "^waypaper$" },
+    float = true,
+    center = true,
+    size = "960 640",
+})
+hl.window_rule({
+    name = "float-satty",
+    match = { class = "^com\\.gabm\\.satty$" },
+    float = true,
+    center = true,
+})
+hl.window_rule({
+    name = "float-portal-dialogs",
+    match = { class = "^(xdg-desktop-portal-gtk|org\\.gnome\\.Calculator|polkit-gnome-authentication-agent-1)$" },
+    float = true,
+    center = true,
+})
+hl.window_rule({
+    name = "float-rice-dashboard",
+    match = { class = "^rice-float$" },
+    float = true,
+    center = true,
+    size = "1120 720",
+})
+hl.window_rule({
+    name = "pip-floating",
+    match = { title = "^Picture-in-Picture$" },
+    float = true,
+    pin = true,
+})
+
+hl.layer_rule({
+    name = "waybar-frosted",
+    match = { namespace = "^waybar$" },
+    blur = true,
+    ignore_alpha = 0.2,
+})
 hl.layer_rule({
     name = "wofi-frosted",
     match = { namespace = "^wofi$" },
@@ -23,4 +84,30 @@ hl.layer_rule({
     blur = true,
     ignore_alpha = 0.2,
     animation = "fade",
+})
+hl.layer_rule({
+    name = "swaync-control-center-frosted",
+    match = { namespace = "^swaync-control-center$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})
+hl.layer_rule({
+    name = "swaync-notification-frosted",
+    match = { namespace = "^swaync-notification-window$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})
+hl.layer_rule({
+    name = "eww-frosted",
+    match = { namespace = "^gtk-layer-shell$" },
+    blur = true,
+    ignore_alpha = 0.2,
+    animation = "fade",
+})
+hl.layer_rule({
+    name = "slurp-no-anim",
+    match = { namespace = "^selection$" },
+    no_anim = true,
 })

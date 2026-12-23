@@ -1,4 +1,7 @@
 return {
+    name = "catppuccin",
+    mode = "dark",
+    cursor_theme = "Bibata-Modern-Ice",
     base = "1e1e2e",
     deep = "11111b",
     surface = "313244",
@@ -7,6 +10,7 @@ return {
     fg = "cdd6f4",
     muted = "a6adc8",
     accent = "89b4fa",
+    accent2 = "cba6f7",
     red = "f38ba8",
     green = "a6e3a1",
     yellow = "f9e2af",

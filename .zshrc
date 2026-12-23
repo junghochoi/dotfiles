@@ -1,83 +1,48 @@
-# ----------------------------
-# ⚙️ Shell Initialization
-# ----------------------------
-#
+# Shell Initialization
+export XDG_CONFIG_HOME="$HOME/.config"
+export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+export TMUX_CONF="$HOME/.config/tmux/tmux.conf"
+export EDITOR="nvim"
 
-# Starship prompt
-eval "$(starship init zsh)"
+[ -d /opt/homebrew/bin ] && export PATH="/opt/homebrew/bin:$PATH"
+[ -d "$HOME/bin" ] && export PATH="$PATH:$HOME/bin"
+[ -d "$HOME/.local/bin" ] && export PATH="$HOME/.local/bin:$PATH"
 
-# Set PATH
-export PATH="/opt/homebrew/bin:$PATH"
-export PATH="$PATH:/Users/dchoi/bin"
+command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
-# Zsh plugins
-plugins=(git)
-
-# ----------------------------
-# 🔧 NVM (Node Version Manager)
-# ----------------------------
-
+# NVM
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
-# ----------------------------
-# 🧩 TMUX Configuration
-# ----------------------------
+# FZF
+command -v fzf >/dev/null 2>&1 && source <(fzf --zsh) 2>/dev/null || true
 
-export XDG_CONFIG_HOME="$HOME/.config"
-export TMUX_CONF="$HOME/.config/tmux/tmux.conf"
-
-# ----------------------------
-# 🔍 FZF (Fuzzy Finder)
-# ----------------------------
-
-source <(fzf --zsh)
-
-# ----------------------------
-# 🐳 Docker Completions
-# ----------------------------
-
-FPATH="$HOME/.docker/completions:$FPATH"
+# Completions
+[ -d "$HOME/.docker/completions" ] && FPATH="$HOME/.docker/completions:$FPATH"
 autoload -Uz compinit
-compinit
+compinit -C
 
-# ----------------------------
-# ☸️  Kubernetes Completions
-# ----------------------------
-# source <(kubectl completion zsh)
+# Modern CLI polish (guarded if installed)
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons=auto --group-directories-first'
+  alias ll='eza -la --icons=auto --group-directories-first --git'
+  alias lt='eza --tree --level=2 --icons=auto'
+else
+  alias ls='ls --color=auto'
+  alias ll='ls -lah --color=auto'
+fi
+command -v bat >/dev/null 2>&1 && alias cat='bat --paging=never'
+command -v fastfetch >/dev/null 2>&1 && alias ff='fastfetch'
 
-# ----------------------------
-# 🛠️ Aliases
-# ----------------------------
-
-# alias tf=terraform
-# alias k=kubectl
-# alias ls='ls --color=auto'
-
-# ----------------------------
-# 🐍 PyEnv Initialization 
-# ----------------------------
-# eval "$(pyenv init --path)"
-# eval "$(pyenv init -)"
-# eval "$(pyenv virtualenv-init -)"
-
-# ----------------------------
-# ☁️ Google Cloud SDK
-# ----------------------------
-
-# if [ -f "$HOME/Downloads/google-cloud-sdk/path.zsh.inc" ]; then
-#   . "$HOME/Downloads/google-cloud-sdk/path.zsh.inc"
-# fi
-#
-# if [ -f "$HOME/Downloads/google-cloud-sdk/completion.zsh.inc" ]; then
-#   . "$HOME/Downloads/google-cloud-sdk/completion.zsh.inc"
-# fi
-
-
-# ----------------------------
-# 🪖 Helm Auto completion 
-# ----------------------------
-# source <(helm completion zsh)
+# Yazi wrapper that changes cwd on exit
+function y() {
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  yazi "$@" --cwd-file="$tmp"
+  IFS= read -r -d '' cwd < "$tmp"
+  [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+  rm -f -- "$tmp"
+}
 
 alias theme='~/.config/theme/theme'

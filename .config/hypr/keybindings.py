@@ -51,7 +51,10 @@ def entries():
     show(["Window to left monitor", "Window to right monitor"], "Move window to left/right display")
 
     rows.append("── APPLICATION SHORTCUTS ──")
-    show(["Kitty", "Chrome", "Obsidian", "Gemini", "Notion", "File manager", "Application launcher"])
+    show(["Kitty", "Chrome", "Obsidian", "File manager", "Yazi file manager", "Application launcher", "Toggle control center", "Toggle dashboard"])
+
+    rows.append("── RICE & UTILITIES ──")
+    show(["Theme picker", "Toggle light/dark theme", "Wallpaper picker", "Toggle night light", "Screenshot region", "Clipboard history", "Color picker", "Power menu", "Lock screen"])
     return "\n".join(rows)
 
 

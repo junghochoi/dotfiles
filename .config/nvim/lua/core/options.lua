@@ -60,5 +60,10 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 
 
--- Color Scheme
-cmd("colorscheme catppuccin-frappe")
+-- Color Scheme (synced with ~/.config/theme/active)
+local active_theme = vim.fn.expand("~/.config/theme/active/nvim.lua")
+if vim.uv.fs_stat(active_theme) then
+	pcall(dofile, active_theme)
+else
+	pcall(cmd, "colorscheme catppuccin-mocha")
+end

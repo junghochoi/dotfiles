@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import colorsys
+import json
 import os
 from pathlib import Path
 import re
@@ -8,81 +10,231 @@ import subprocess
 import time
 import tomllib
 
-root = Path(__file__).resolve().parent
-palettes = tomllib.loads((root / 'palettes.toml').read_text())
-active = root / 'active'
-parser = argparse.ArgumentParser(description='Switch desktop colors')
-parser.add_argument('name', nargs='?', choices=palettes)
-parser.add_argument('--no-reload', action='store_true')
-args = parser.parse_args()
-if not args.name:
-    for name in palettes:
-        print('*' if active.resolve() == root / name else ' ', name)
-    raise SystemExit
+COLOR_KEYS = (
+    'base', 'deep', 'surface', 'hover', 'edge', 'fg', 'muted',
+    'accent', 'accent2', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan',
+)
 
-p = palettes[args.name]
-if not all(re.fullmatch('[0-9a-fA-F]{6}', value) for value in p.values()):
-    parser.error('Use six hex digits per color')
-out = root / args.name
-out.mkdir(exist_ok=True)
-(out / 'colors.css').write_text(''.join(
-    f'@define-color rice_{key} #{value};\n' for key, value in p.items()))
-(out / 'colors.lua').write_text('return {\n' + ''.join(
-    f'    {key} = "{value}",\n' for key, value in p.items()) + '}\n')
-(out / 'lock.conf').write_text(''.join(
-    f'$rice_{key} = rgba({value}ff)\n' for key, value in p.items()))
+WLOGOUT_SVG_PATHS = {
+    'lock': (
+        '<rect x="5" y="11" width="14" height="10" rx="2"/>'
+        '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+        '<circle cx="12" cy="16" r="1" fill="{color}" stroke="none"/>'
+    ),
+    'logout': (
+        '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>'
+        '<polyline points="16 17 21 12 16 7"/>'
+        '<line x1="21" y1="12" x2="9" y2="12"/>'
+    ),
+    'suspend': '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    'reboot': (
+        '<path d="M21 12a9 9 0 1 1-2.64-6.36"/>'
+        '<polyline points="21 3 21 9 15 9"/>'
+    ),
+    'shutdown': (
+        '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>'
+        '<line x1="12" y1="2" x2="12" y2="12"/>'
+    ),
+}
 
-kitty = dict(background='base', foreground='fg', cursor='accent',
-             cursor_text_color='base', selection_foreground='base',
-             selection_background='accent', url_color='cyan',
-             active_border_color='accent', inactive_border_color='edge',
-             active_tab_background='accent', active_tab_foreground='base',
-             inactive_tab_background='surface', inactive_tab_foreground='fg')
-ansi = 'red green yellow blue purple cyan'.split()
-for i, key in enumerate(['surface', *ansi, 'fg', 'muted', *ansi, 'fg']):
-    kitty[f'color{i}'] = key
-(out / 'kitty.conf').write_text(''.join(
-    f'{key} #{p[value]}\n' for key, value in kitty.items()))
 
 def rgba(hex_color, alpha):
     r, g, b = bytes.fromhex(hex_color)
     return f'rgba({r}, {g}, {b}, {alpha})'
 
 
-rgb = ', '.join(map(str, bytes.fromhex(p['surface'])))
-(out / 'notifications.css').write_text(""":root {{
-  --cc-bg: #{base};
-  --noti-border-color: #{edge};
-  --noti-bg: {rgb};
-  --noti-bg-alpha: 0.96;
-  --noti-bg-darker: #{deep};
-  --noti-bg-hover: #{hover};
-  --noti-bg-focus: #{hover};
-  --noti-close-bg: #{hover};
-  --noti-close-bg-hover: #{edge};
-  --text-color: #{fg};
-  --text-color-disabled: #{muted};
-  --bg-selected: #{accent};
-  --border-radius: 10px;
+def argb(hex_color, alpha_hex='ff'):
+    return f'#{alpha_hex}{hex_color}'
+
+
+def extract_palette_from_wallpaper(image_path: Path, mode: str = 'dark'):
+    if shutil.which('matugen'):
+        try:
+            raw = subprocess.check_output(
+                ['matugen', 'image', str(image_path), '-m', mode, '-j', 'hex'],
+                text=True, timeout=15,
+            )
+            data = json.loads(raw)
+            colors = data.get('colors', {}).get(mode, {})
+            if colors:
+                def pick(name, fallback):
+                    return colors.get(name, fallback).lstrip('#').lower()
+
+                return {
+                    'mode': mode,
+                    'pair': 'catppuccin-latte' if mode == 'dark' else 'catppuccin',
+                    'nvim': 'catppuccin-mocha' if mode == 'dark' else 'catppuccin-latte',
+                    'gtk_theme': 'Adwaita-dark' if mode == 'dark' else 'Adwaita',
+                    'icon_theme': 'Papirus-Dark' if mode == 'dark' else 'Papirus-Light',
+                    'cursor_theme': 'Bibata-Modern-Ice',
+                    'base': pick('surface', '1e1e2e'),
+                    'deep': pick('surface_container_lowest', '11111b'),
+                    'surface': pick('surface_container', '313244'),
+                    'hover': pick('surface_container_high', '45475a'),
+                    'edge': pick('outline_variant', '585b70'),
+                    'fg': pick('on_surface', 'cdd6f4'),
+                    'muted': pick('on_surface_variant', 'a6adc8'),
+                    'accent': pick('primary', '89b4fa'),
+                    'accent2': pick('tertiary', 'cba6f7'),
+                    'red': pick('error', 'f38ba8'),
+                    'green': 'a6e3a1' if mode == 'dark' else '40a02b',
+                    'yellow': 'f9e2af' if mode == 'dark' else 'df8e1d',
+                    'blue': pick('primary', '89b4fa'),
+                    'purple': pick('secondary', 'cba6f7'),
+                    'cyan': pick('tertiary', '94e2d5'),
+                }
+        except Exception as error:
+            print('matugen failed, falling back to built-in extractor:', error)
+
+    # Pure-Python fallback: sample dominant hue via ImageMagick/Pillow if present
+    hue = 0.60
+    if shutil.which('magick'):
+        try:
+            out = subprocess.check_output(
+                ['magick', str(image_path), '-resize', '32x32!', '-colors', '4', '-format', '%c', 'histogram:info:'],
+                text=True, timeout=10,
+            )
+            hexes = re.findall(r'#([0-9a-fA-F]{6})', out)
+            best = max(
+                hexes,
+                key=lambda h: colorsys.rgb_to_hsv(*(c / 255.0 for c in bytes.fromhex(h)))[1],
+                default='89b4fa',
+            )
+            hue = colorsys.rgb_to_hsv(*(c / 255.0 for c in bytes.fromhex(best)))[0]
+        except Exception:
+            pass
+
+    def hsl_hex(h, s, l):
+        r, g, b = colorsys.hls_to_rgb(h % 1.0, l, s)
+        return f'{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}'
+
+    if mode == 'light':
+        return {
+            'mode': 'light', 'pair': 'catppuccin', 'nvim': 'catppuccin-latte',
+            'gtk_theme': 'Adwaita', 'icon_theme': 'Papirus-Light', 'cursor_theme': 'Bibata-Modern-Classic',
+            'base': hsl_hex(hue, 0.22, 0.95), 'deep': hsl_hex(hue, 0.20, 0.89),
+            'surface': hsl_hex(hue, 0.18, 0.84), 'hover': hsl_hex(hue, 0.18, 0.77),
+            'edge': hsl_hex(hue, 0.14, 0.64), 'fg': hsl_hex(hue, 0.20, 0.22),
+            'muted': hsl_hex(hue, 0.14, 0.42), 'accent': hsl_hex(hue, 0.72, 0.46),
+            'accent2': hsl_hex(hue + 0.12, 0.68, 0.48),
+            'red': 'd20f39', 'green': '40a02b', 'yellow': 'df8e1d',
+            'blue': hsl_hex(hue, 0.72, 0.46), 'purple': hsl_hex(hue + 0.12, 0.68, 0.48),
+            'cyan': hsl_hex(hue - 0.10, 0.62, 0.40),
+        }
+    return {
+        'mode': 'dark', 'pair': 'catppuccin-latte', 'nvim': 'catppuccin-mocha',
+        'gtk_theme': 'Adwaita-dark', 'icon_theme': 'Papirus-Dark', 'cursor_theme': 'Bibata-Modern-Ice',
+        'base': hsl_hex(hue, 0.22, 0.14), 'deep': hsl_hex(hue, 0.24, 0.09),
+        'surface': hsl_hex(hue, 0.20, 0.21), 'hover': hsl_hex(hue, 0.18, 0.28),
+        'edge': hsl_hex(hue, 0.16, 0.37), 'fg': hsl_hex(hue, 0.26, 0.88),
+        'muted': hsl_hex(hue, 0.18, 0.68), 'accent': hsl_hex(hue, 0.82, 0.72),
+        'accent2': hsl_hex(hue + 0.12, 0.75, 0.76),
+        'red': 'f38ba8', 'green': 'a6e3a1', 'yellow': 'f9e2af',
+        'blue': hsl_hex(hue, 0.82, 0.72), 'purple': hsl_hex(hue + 0.12, 0.75, 0.76),
+        'cyan': hsl_hex(hue - 0.10, 0.68, 0.70),
+    }
+
+
+def generate_palette_files(out: Path, name: str, p: dict):
+    out.mkdir(exist_ok=True)
+    mode = p.get('mode', 'dark')
+    is_light = mode == 'light'
+    colors = {k: p[k] for k in COLOR_KEYS}
+
+    # 1. GTK / Waybar / Keybindings CSS variables
+    (out / 'colors.css').write_text(
+        ''.join(f'@define-color rice_{k} #{v};\n' for k, v in colors.items())
+        + f'@define-color rice_bg_glass {rgba(p["base"], "0.84" if not is_light else "0.88")};\n'
+        + f'@define-color rice_surface_glass {rgba(p["surface"], "0.78" if not is_light else "0.85")};\n'
+        + f'@define-color rice_deep_glass {rgba(p["deep"], "0.88")};\n'
+        + f'@define-color rice_border_glass {rgba(p["edge"], "0.60")};\n'
+        + f'@define-color rice_accent_glass {rgba(p["accent"], "0.22")};\n'
+        + f'@define-color rice_sheen {rgba(p["fg"], "0.08")};\n'
+    )
+
+    # 2. Hyprland Lua colors + metadata
+    (out / 'colors.lua').write_text(
+        'return {\n'
+        + f'    name = "{name}",\n'
+        + f'    mode = "{mode}",\n'
+        + f'    cursor_theme = "{p.get("cursor_theme", "Bibata-Modern-Ice")}",\n'
+        + ''.join(f'    {k} = "{v}",\n' for k, v in colors.items())
+        + '}\n'
+    )
+
+    # 3. Hyprlock variables
+    (out / 'lock.conf').write_text(
+        ''.join(f'$rice_{k} = rgba({v}ff)\n' for k, v in colors.items())
+        + f'$rice_base_glass = rgba({p["base"]}cc)\n'
+        + f'$rice_deep_glass = rgba({p["deep"]}aa)\n'
+    )
+
+    # 4. Kitty frosted glass + powerline tab bar
+    kitty = dict(
+        background='base', foreground='fg', cursor='accent',
+        cursor_text_color='base', selection_foreground='base',
+        selection_background='accent', url_color='cyan',
+        active_border_color='accent', inactive_border_color='edge',
+        bell_border_color='yellow',
+        active_tab_background='accent', active_tab_foreground='base',
+        inactive_tab_background='surface', inactive_tab_foreground='muted',
+        tab_bar_background='deep',
+    )
+    ansi = 'red green yellow blue purple cyan'.split()
+    for i, key in enumerate(['surface', *ansi, 'fg', 'muted', *ansi, 'fg']):
+        kitty[f'color{i}'] = key
+    (out / 'kitty.conf').write_text(
+        ''.join(f'{k} #{p[v]}\n' for k, v in kitty.items())
+        + 'background_opacity 0.88\n'
+        + 'background_blur 24\n'
+    )
+
+    # 5. SwayNC frosted control center variables
+    surface_rgb = ', '.join(map(str, bytes.fromhex(p['surface'])))
+    base_rgb = ', '.join(map(str, bytes.fromhex(p['base'])))
+    (out / 'notifications.css').write_text(f""":root {{
+  --cc-bg: rgba({base_rgb}, 0.86);
+  --noti-border-color: {rgba(p['edge'], '0.65')};
+  --noti-bg: {surface_rgb};
+  --noti-bg-alpha: 0.88;
+  --noti-bg-darker: #{p['deep']};
+  --noti-bg-hover: #{p['hover']};
+  --noti-bg-focus: #{p['hover']};
+  --noti-close-bg: #{p['hover']};
+  --noti-close-bg-hover: #{p['red']};
+  --text-color: #{p['fg']};
+  --text-color-disabled: #{p['muted']};
+  --bg-selected: #{p['accent']};
+  --rice-accent: #{p['accent']};
+  --rice-accent2: #{p['accent2']};
+  --rice-red: #{p['red']};
+  --rice-green: #{p['green']};
+  --rice-yellow: #{p['yellow']};
+  --rice-base: #{p['base']};
+  --rice-surface: #{p['surface']};
+  --rice-sheen: {rgba(p['fg'], '0.09')};
+  --border-radius: 14px;
 }}
-""".format(rgb=rgb, **p))
-wofi_colors = ''.join(
-    f'@define-color rice_{key} #{value};\n' for key, value in p.items()
-) + ''.join(
-    f'@define-color wofi_{name} {rgba(p[key], alpha)};\n'
-    for name, key, alpha in [
-        ('bg', 'base', '0.90'),
-        ('input_bg', 'deep', '0.85'),
-        ('border', 'accent', '0.65'),
-        ('input_border', 'edge', '0.70'),
-        ('divider', 'edge', '0.45'),
-        ('hover', 'surface', '0.60'),
-        ('selected', 'accent', '0.20'),
-        ('focus_ring', 'accent', '0.35'),
-        ('sheen', 'fg', '0.08'),
-    ]
-)
-(out / 'wofi.css').write_text(wofi_colors + """
+""")
+
+    # 6. Wofi frosted glass CSS (inlined so gtk_css_provider_load_from_data needs no @import)
+    wofi_colors = ''.join(
+        f'@define-color rice_{k} #{v};\n' for k, v in colors.items()
+    ) + ''.join(
+        f'@define-color wofi_{tok} {rgba(p[key], alpha)};\n'
+        for tok, key, alpha in [
+            ('bg', 'base', '0.88'),
+            ('input_bg', 'deep', '0.82'),
+            ('border', 'accent', '0.70'),
+            ('input_border', 'edge', '0.65'),
+            ('divider', 'edge', '0.40'),
+            ('hover', 'surface', '0.65'),
+            ('selected', 'accent', '0.22'),
+            ('focus_ring', 'accent', '0.35'),
+            ('sheen', 'fg', '0.09'),
+        ]
+    )
+    (out / 'wofi.css').write_text(wofi_colors + """
 * {
     font-family: "JetBrainsMono Nerd Font", sans-serif;
     font-size: 14px;
@@ -98,18 +250,18 @@ window {
 
 #outer-box {
     margin: 0;
-    padding: 14px;
+    padding: 16px;
     background-color: @wofi_bg;
     background-image: none;
     border: 2px solid @wofi_border;
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: inset 0 1px 0 @wofi_sheen;
 }
 
 #input {
     margin: 0 0 12px 0;
-    padding: 10px 14px;
-    border-radius: 10px;
+    padding: 11px 14px;
+    border-radius: 11px;
     border: 1px solid @wofi_input_border;
     background-color: @wofi_input_bg;
     background-image: none;
@@ -117,7 +269,7 @@ window {
     caret-color: @rice_accent;
     box-shadow: none;
     font-size: 15px;
-    transition: border-color 140ms ease, box-shadow 140ms ease;
+    transition: border-color 100ms ease, box-shadow 100ms ease;
 }
 
 #input:focus {
@@ -155,12 +307,12 @@ window {
 
 #entry {
     margin: 2px 0;
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
     border-left: 3px solid transparent;
     background-color: transparent;
     background-image: none;
-    transition: background-color 120ms ease, border-color 120ms ease;
+    transition: background-color 80ms ease, border-color 80ms ease;
 }
 
 #entry:hover {
@@ -188,14 +340,16 @@ window {
     font-weight: 700;
 }
 """)
-(out / 'swayosd.css').write_text("""window#osd {{
+
+    # 7. SwayOSD frosted pill CSS
+    (out / 'swayosd.css').write_text(f"""window#osd {{
     margin: 0;
-    padding: 10px 18px;
-    border-radius: 14px;
-    border: 2px solid {border};
-    background-color: {bg};
+    padding: 10px 20px;
+    border-radius: 16px;
+    border: 2px solid {rgba(p['accent'], '0.68')};
+    background-color: {rgba(p['base'], '0.88')};
     background-image: none;
-    box-shadow: inset 0 1px 0 {sheen};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.09')};
 }}
 
 window#osd #container {{
@@ -206,7 +360,7 @@ window#osd #container {{
 
 window#osd image,
 window#osd label {{
-    color: #{fg};
+    color: #{p['fg']};
     font-family: "JetBrainsMono Nerd Font", sans-serif;
     font-size: 14px;
     font-weight: 700;
@@ -214,11 +368,11 @@ window#osd label {{
 
 window#osd progressbar:disabled,
 window#osd image:disabled {{
-    opacity: 0.5;
+    opacity: 0.45;
 }}
 
 window#osd progressbar {{
-    min-height: 6px;
+    min-height: 7px;
     border-radius: 999px;
     background: transparent;
     border: none;
@@ -228,14 +382,14 @@ window#osd trough {{
     min-height: inherit;
     border-radius: inherit;
     border: none;
-    background: {trough};
+    background: {rgba(p['surface'], '0.85')};
 }}
 
 window#osd progress {{
     min-height: inherit;
     border-radius: inherit;
     border: none;
-    background: #{accent};
+    background: linear-gradient(90deg, #{p['accent']}, #{p['accent2']});
 }}
 
 window#osd progressbar.segmented trough {{
@@ -243,60 +397,32 @@ window#osd progressbar.segmented trough {{
 }}
 
 window#osd progressbar.segmented progress {{
-    background: #{accent};
+    background: #{p['accent']};
 }}
-""".format(
-    bg=rgba(p['base'], '0.90'),
-    border=rgba(p['accent'], '0.65'),
-    sheen=rgba(p['fg'], '0.08'),
-    trough=rgba(p['surface'], '0.85'),
-    **p,
-))
+""")
 
-wlogout_svg_paths = {
-    'lock': (
-        '<rect x="5" y="11" width="14" height="10" rx="2"/>'
-        '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
-        '<circle cx="12" cy="16" r="1" fill="{color}" stroke="none"/>'
-    ),
-    'logout': (
-        '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>'
-        '<polyline points="16 17 21 12 16 7"/>'
-        '<line x1="21" y1="12" x2="9" y2="12"/>'
-    ),
-    'suspend': (
-        '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
-    ),
-    'reboot': (
-        '<path d="M21 12a9 9 0 1 1-2.64-6.36"/>'
-        '<polyline points="21 3 21 9 15 9"/>'
-    ),
-    'shutdown': (
-        '<path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>'
-        '<line x1="12" y1="2" x2="12" y2="12"/>'
-    ),
-}
-wlogout_focus_colors = {
-    'lock': p['accent'],
-    'logout': p['accent'],
-    'suspend': p['accent'],
-    'reboot': p['yellow'],
-    'shutdown': p['red'],
-}
-wlogout_icons_dir = out / 'wlogout-icons'
-wlogout_icons_dir.mkdir(exist_ok=True)
-for icon_name, body in wlogout_svg_paths.items():
-    for suffix, hex_color in [('', p['fg']), ('-focus', wlogout_focus_colors[icon_name])]:
-        color = f'#{hex_color}'
-        svg = (
-            '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
-            f'viewBox="0 0 24 24" fill="none" stroke="{color}" '
-            'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-            f'{body.format(color=color)}</svg>\n'
-        )
-        (wlogout_icons_dir / f'{icon_name}{suffix}.svg').write_text(svg)
+    # 8. Wlogout frosted cards + recolored SVGs
+    wlogout_focus = {
+        'lock': p['accent'],
+        'logout': p['accent2'],
+        'suspend': p['cyan'],
+        'reboot': p['yellow'],
+        'shutdown': p['red'],
+    }
+    wlogout_icons_dir = out / 'wlogout-icons'
+    wlogout_icons_dir.mkdir(exist_ok=True)
+    for icon_name, body in WLOGOUT_SVG_PATHS.items():
+        for suffix, hex_color in [('', p['fg']), ('-focus', wlogout_focus[icon_name])]:
+            color = f'#{hex_color}'
+            svg = (
+                '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
+                f'viewBox="0 0 24 24" fill="none" stroke="{color}" '
+                'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+                f'{body.format(color=color)}</svg>\n'
+            )
+            (wlogout_icons_dir / f'{icon_name}{suffix}.svg').write_text(svg)
 
-(out / 'wlogout.css').write_text("""* {{
+    (out / 'wlogout.css').write_text(f"""* {{
     background-image: none;
     box-shadow: none;
     font-family: "JetBrainsMono Nerd Font", sans-serif;
@@ -306,16 +432,16 @@ for icon_name, body in wlogout_svg_paths.items():
 }}
 
 window {{
-    background-color: {backdrop};
-    color: #{fg};
+    background-color: {rgba(p['deep'], '0.58')};
+    color: #{p['fg']};
 }}
 
 button {{
-    color: #{fg};
-    background-color: {card_bg};
-    border: 2px solid {card_border};
-    border-radius: 14px;
-    box-shadow: inset 0 1px 0 {sheen};
+    color: #{p['fg']};
+    background-color: {rgba(p['base'], '0.88')};
+    border: 2px solid {rgba(p['edge'], '0.68')};
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.09')};
     background-repeat: no-repeat;
     background-position: center 32%;
     background-size: 32%;
@@ -327,122 +453,544 @@ button {{
 button:focus,
 button:active,
 button:hover {{
-    background-color: {card_focus_bg};
-    border-color: #{accent};
-    color: #{accent};
-    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {accent_ring};
+    background-color: {rgba(p['surface'], '0.94')};
+    border-color: #{p['accent']};
+    color: #{p['accent']};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.15')}, 0 0 0 1px {rgba(p['accent'], '0.35')};
 }}
 
-#lock {{
-    background-image: image(url("wlogout-icons/lock.svg"));
-}}
+#lock {{ background-image: image(url("wlogout-icons/lock.svg")); }}
+#lock:focus, #lock:active, #lock:hover {{ background-image: image(url("wlogout-icons/lock-focus.svg")); }}
 
-#lock:focus,
-#lock:active,
-#lock:hover {{
-    background-image: image(url("wlogout-icons/lock-focus.svg"));
-}}
-
-#logout {{
-    background-image: image(url("wlogout-icons/logout.svg"));
-}}
-
-#logout:focus,
-#logout:active,
-#logout:hover {{
+#logout {{ background-image: image(url("wlogout-icons/logout.svg")); }}
+#logout:focus, #logout:active, #logout:hover {{
     background-image: image(url("wlogout-icons/logout-focus.svg"));
+    border-color: #{p['accent2']};
+    color: #{p['accent2']};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.15')}, 0 0 0 1px {rgba(p['accent2'], '0.35')};
 }}
 
-#suspend {{
-    background-image: image(url("wlogout-icons/suspend.svg"));
-}}
-
-#suspend:focus,
-#suspend:active,
-#suspend:hover {{
+#suspend {{ background-image: image(url("wlogout-icons/suspend.svg")); }}
+#suspend:focus, #suspend:active, #suspend:hover {{
     background-image: image(url("wlogout-icons/suspend-focus.svg"));
+    border-color: #{p['cyan']};
+    color: #{p['cyan']};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.15')}, 0 0 0 1px {rgba(p['cyan'], '0.35')};
 }}
 
-#reboot {{
-    background-image: image(url("wlogout-icons/reboot.svg"));
-}}
-
-#reboot:focus,
-#reboot:active,
-#reboot:hover {{
+#reboot {{ background-image: image(url("wlogout-icons/reboot.svg")); }}
+#reboot:focus, #reboot:active, #reboot:hover {{
     background-image: image(url("wlogout-icons/reboot-focus.svg"));
-    border-color: #{yellow};
-    color: #{yellow};
-    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {yellow_ring};
+    border-color: #{p['yellow']};
+    color: #{p['yellow']};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.15')}, 0 0 0 1px {rgba(p['yellow'], '0.35')};
 }}
 
-#shutdown {{
-    background-image: image(url("wlogout-icons/shutdown.svg"));
-}}
-
-#shutdown:focus,
-#shutdown:active,
-#shutdown:hover {{
+#shutdown {{ background-image: image(url("wlogout-icons/shutdown.svg")); }}
+#shutdown:focus, #shutdown:active, #shutdown:hover {{
     background-image: image(url("wlogout-icons/shutdown-focus.svg"));
-    border-color: #{red};
-    color: #{red};
-    box-shadow: inset 0 1px 0 {sheen_focus}, 0 0 0 1px {red_ring};
+    border-color: #{p['red']};
+    color: #{p['red']};
+    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.15')}, 0 0 0 1px {rgba(p['red'], '0.35')};
 }}
-""".format(
-    backdrop=rgba(p['deep'], '0.55'),
-    card_bg=rgba(p['base'], '0.88'),
-    card_border=rgba(p['edge'], '0.70'),
-    card_focus_bg=rgba(p['surface'], '0.94'),
-    sheen=rgba(p['fg'], '0.08'),
-    sheen_focus=rgba(p['fg'], '0.14'),
-    accent_ring=rgba(p['accent'], '0.35'),
-    yellow_ring=rgba(p['yellow'], '0.35'),
-    red_ring=rgba(p['red'], '0.35'),
-    **p,
-))
+""")
 
-link = root / f'.active-{os.getpid()}'
-link.symlink_to(args.name)
-link.replace(active)
-print('Active theme', args.name)
-if not args.no_reload:
-    for process, command in [('Hyprland', ['hyprctl', 'reload']),
-                             ('waybar', ['pkill', '-USR2', '-x', 'waybar']),
-                             ('swaync', ['swaync-client', '-rs']),
-                             ('kitty', ['pkill', '-USR1', '-x', 'kitty'])]:
+    # 9. Btop theme (replaces dead Omarchy symlink)
+    (out / 'btop.theme').write_text(f"""# Generated by dotfiles theme switcher ({name})
+theme[main_bg]="#{p['base']}"
+theme[main_fg]="#{p['fg']}"
+theme[title]="#{p['fg']}"
+theme[hi_fg]="#{p['accent']}"
+theme[selected_bg]="#{p['surface']}"
+theme[selected_fg]="#{p['accent']}"
+theme[inactive_fg]="#{p['muted']}"
+theme[graph_text]="#{p['muted']}"
+theme[meter_bg]="#{p['surface']}"
+theme[proc_misc]="#{p['accent2']}"
+theme[cpu_box]="#{p['accent']}"
+theme[mem_box]="#{p['green']}"
+theme[net_box]="#{p['purple']}"
+theme[proc_box]="#{p['cyan']}"
+theme[div_line]="#{p['edge']}"
+theme[temp_start]="#{p['green']}"
+theme[temp_mid]="#{p['yellow']}"
+theme[temp_end]="#{p['red']}"
+theme[cpu_start]="#{p['cyan']}"
+theme[cpu_mid]="#{p['accent']}"
+theme[cpu_end]="#{p['accent2']}"
+theme[free_start]="#{p['green']}"
+theme[free_mid]="#{p['cyan']}"
+theme[free_end]="#{p['blue']}"
+theme[cached_start]="#{p['blue']}"
+theme[cached_mid]="#{p['purple']}"
+theme[cached_end]="#{p['red']}"
+theme[available_start]="#{p['yellow']}"
+theme[available_mid]="#{p['green']}"
+theme[available_end]="#{p['cyan']}"
+theme[used_start]="#{p['accent']}"
+theme[used_mid]="#{p['yellow']}"
+theme[used_end]="#{p['red']}"
+theme[download_start]="#{p['cyan']}"
+theme[download_mid]="#{p['blue']}"
+theme[download_end]="#{p['purple']}"
+theme[upload_start]="#{p['green']}"
+theme[upload_mid]="#{p['yellow']}"
+theme[upload_end]="#{p['red']}"
+theme[process_start]="#{p['cyan']}"
+theme[process_mid]="#{p['accent']}"
+theme[process_end]="#{p['red']}"
+""")
+
+    # 10. Tmux floating pill theme (native, theme-synced)
+    (out / 'tmux.conf').write_text(f"""# Generated by dotfiles theme switcher ({name})
+set -g status-style "bg=default,fg=#{p['fg']}"
+set -g message-style "bg=#{p['surface']},fg=#{p['accent']},bold"
+set -g message-command-style "bg=#{p['surface']},fg=#{p['yellow']},bold"
+setw -g mode-style "bg=#{p['accent']},fg=#{p['deep']},bold"
+set -g pane-border-style "fg=#{p['edge']}"
+set -g pane-active-border-style "fg=#{p['accent']}"
+set -g status-left-length 60
+set -g status-right-length 100
+set -g status-left "#[fg=#{p['accent']},bg=default]#[fg=#{p['deep']},bg=#{p['accent']},bold]  #S #[fg=#{p['accent']},bg=default] "
+set -g status-right "#[fg=#{p['surface']},bg=default]#[fg=#{p['cyan']},bg=#{p['surface']}]  #{{b:pane_current_path}} #[fg=#{p['surface']},bg=default] #[fg=#{p['accent2']},bg=default]#[fg=#{p['deep']},bg=#{p['accent2']},bold] 󰥔 %H:%M #[fg=#{p['accent2']},bg=default]"
+setw -g window-status-separator " "
+setw -g window-status-format "#[fg=#{p['surface']},bg=default]#[fg=#{p['muted']},bg=#{p['surface']}] #I #W #[fg=#{p['surface']},bg=default]"
+setw -g window-status-current-format "#[fg=#{p['accent']},bg=default]#[fg=#{p['deep']},bg=#{p['accent']},bold] #I #W #[fg=#{p['accent']},bg=default]"
+""")
+
+    # 11. Neovim theme hook
+    nvim_scheme = p.get('nvim', 'catppuccin-mocha')
+    (out / 'nvim.lua').write_text(
+        f'vim.o.background = "{mode}"\n'
+        f'pcall(vim.cmd.colorscheme, "{nvim_scheme}")\n'
+    )
+
+    # 12. Starship cohesive pill prompt
+    (out / 'starship.toml').write_text(f"""# Generated by dotfiles theme switcher ({name})
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+palette = 'rice'
+
+format = \"\"\"
+[](fg:accent)\
+$os\
+$directory\
+[](fg:accent bg:surface)\
+$git_branch\
+$git_status\
+[](fg:surface bg:deep)\
+$python\
+$nodejs\
+$rust\
+$golang\
+$docker_context\
+[](fg:deep)\
+$fill\
+$cmd_duration\
+$line_break\
+$character\"\"\"
+
+[palettes.rice]
+base = '#{p['base']}'
+deep = '#{p['deep']}'
+surface = '#{p['surface']}'
+hover = '#{p['hover']}'
+edge = '#{p['edge']}'
+fg = '#{p['fg']}'
+muted = '#{p['muted']}'
+accent = '#{p['accent']}'
+accent2 = '#{p['accent2']}'
+red = '#{p['red']}'
+green = '#{p['green']}'
+yellow = '#{p['yellow']}'
+blue = '#{p['blue']}'
+purple = '#{p['purple']}'
+cyan = '#{p['cyan']}'
+
+[os]
+disabled = false
+style = 'bg:accent fg:deep bold'
+format = '[$symbol ]($style)'
+
+[os.symbols]
+Arch = '󰣇'
+Linux = ''
+Macos = ''
+
+[directory]
+style = 'bg:accent fg:deep bold'
+format = '[$path ]($style)'
+truncation_length = 3
+truncation_symbol = '…/'
+
+[git_branch]
+symbol = ''
+style = 'bg:surface fg:accent2 bold'
+format = '[ $symbol $branch ]($style)'
+
+[git_status]
+style = 'bg:surface fg:yellow'
+format = '[$all_status$ahead_behind]($style)'
+conflicted = '='
+ahead = '⇡${{count}} '
+behind = '⇣${{count}} '
+diverged = '⇕⇡${{ahead_count}}⇣${{behind_count}} '
+untracked = '?${{count}} '
+stashed = '*${{count}} '
+modified = '!${{count}} '
+staged = '+${{count}} '
+renamed = '»${{count}} '
+deleted = '✘${{count}} '
+
+[python]
+symbol = ''
+style = 'bg:deep fg:yellow'
+format = '[ $symbol $version ]($style)'
+
+[nodejs]
+symbol = ''
+style = 'bg:deep fg:green'
+format = '[ $symbol $version ]($style)'
+
+[rust]
+symbol = ''
+style = 'bg:deep fg:red'
+format = '[ $symbol $version ]($style)'
+
+[golang]
+symbol = ''
+style = 'bg:deep fg:cyan'
+format = '[ $symbol $version ]($style)'
+
+[docker_context]
+symbol = ''
+style = 'bg:deep fg:blue'
+format = '[ $symbol $context ]($style)'
+
+[fill]
+symbol = ' '
+
+[cmd_duration]
+min_time = 2000
+style = 'fg:muted italic'
+format = '[󱦟 $duration]($style)'
+
+[character]
+success_symbol = '[❯](bold green)'
+error_symbol = '[❯](bold red)'
+vicmd_symbol = '[❮](bold purple)'
+""")
+
+    # 13. Yazi terminal file manager theme
+    (out / 'yazi.toml').write_text(f"""# Generated by dotfiles theme switcher ({name})
+[mgr]
+cwd = {{ fg = "#{p['cyan']}", bold = true }}
+hovered = {{ fg = "#{p['deep']}", bg = "#{p['accent']}", bold = true }}
+preview_hovered = {{ underline = true }}
+find_keyword = {{ fg = "#{p['yellow']}", bold = true, italic = true }}
+find_position = {{ fg = "#{p['accent2']}", bg = "reset", bold = true }}
+marker_copied = {{ fg = "#{p['green']}", bg = "#{p['green']}" }}
+marker_cut = {{ fg = "#{p['red']}", bg = "#{p['red']}" }}
+marker_marked = {{ fg = "#{p['cyan']}", bg = "#{p['cyan']}" }}
+marker_selected = {{ fg = "#{p['yellow']}", bg = "#{p['yellow']}" }}
+tab_active = {{ fg = "#{p['deep']}", bg = "#{p['accent']}", bold = true }}
+tab_inactive = {{ fg = "#{p['muted']}", bg = "#{p['surface']}" }}
+border_symbol = "│"
+border_style = {{ fg = "#{p['edge']}" }}
+
+[status]
+overall = {{ bg = "#{p['deep']}" }}
+sep_left = {{ open = "", close = "" }}
+sep_right = {{ open = "", close = "" }}
+progress_label = {{ fg = "#{p['fg']}", bold = true }}
+progress_normal = {{ fg = "#{p['accent']}", bg = "#{p['surface']}" }}
+progress_error = {{ fg = "#{p['red']}", bg = "#{p['surface']}" }}
+
+[mode]
+normal_main = {{ fg = "#{p['deep']}", bg = "#{p['accent']}", bold = true }}
+normal_alt = {{ fg = "#{p['accent']}", bg = "#{p['surface']}" }}
+select_main = {{ fg = "#{p['deep']}", bg = "#{p['green']}", bold = true }}
+select_alt = {{ fg = "#{p['green']}", bg = "#{p['surface']}" }}
+unset_main = {{ fg = "#{p['deep']}", bg = "#{p['red']}", bold = true }}
+unset_alt = {{ fg = "#{p['red']}", bg = "#{p['surface']}" }}
+""")
+
+    # 14. GTK 3 & GTK 4 palette override CSS
+    (out / 'gtk.css').write_text(f"""/* Generated by dotfiles theme switcher ({name}) */
+@define-color accent_color #{p['accent']};
+@define-color accent_bg_color #{p['accent']};
+@define-color accent_fg_color #{p['deep']};
+@define-color destructive_color #{p['red']};
+@define-color destructive_bg_color #{p['red']};
+@define-color destructive_fg_color #{p['deep']};
+@define-color success_color #{p['green']};
+@define-color warning_color #{p['yellow']};
+@define-color error_color #{p['red']};
+@define-color window_bg_color #{p['base']};
+@define-color window_fg_color #{p['fg']};
+@define-color view_bg_color #{p['deep']};
+@define-color view_fg_color #{p['fg']};
+@define-color headerbar_bg_color #{p['base']};
+@define-color headerbar_fg_color #{p['fg']};
+@define-color headerbar_border_color #{p['edge']};
+@define-color card_bg_color #{p['surface']};
+@define-color card_fg_color #{p['fg']};
+@define-color popover_bg_color #{p['surface']};
+@define-color popover_fg_color #{p['fg']};
+@define-color sidebar_bg_color #{p['deep']};
+@define-color sidebar_fg_color #{p['fg']};
+""")
+
+    # 15. Qt5ct / Qt6ct palette scheme
+    active_cols = ', '.join([
+        argb(p['fg']), argb(p['surface']), argb(p['hover']), argb(p['surface']),
+        argb(p['deep']), argb(p['edge']), argb(p['fg']), argb(p['fg']),
+        argb(p['fg']), argb(p['deep']), argb(p['base']), argb(p['deep']),
+        argb(p['accent']), argb(p['deep']), argb(p['cyan']), argb(p['purple']),
+        argb(p['surface']), argb(p['fg']), argb(p['surface']), argb(p['fg']),
+        argb(p['muted'], '80'),
+    ])
+    disabled_cols = active_cols.replace(argb(p['fg']), argb(p['muted']))
+    (out / 'qt.conf').write_text(
+        '[ColorScheme]\n'
+        f'active_colors={active_cols}\n'
+        f'disabled_colors={disabled_cols}\n'
+        f'inactive_colors={active_cols}\n'
+    )
+
+    # 16. Fcitx5 ClassicUI frosted candidate theme
+    (out / 'fcitx5.conf').write_text(f"""[Metadata]
+Name=Rice ({name})
+Version=1.0
+Author=dotfiles
+Description=Synced frosted theme ({name})
+
+[InputPanel]
+Font=JetBrainsMono Nerd Font 12
+NormalColor=#{p['fg']}
+HighlightCandidateColor=#{p['deep']}
+HighlightColor=#{p['accent']}
+HighlightBackgroundColor=#{p['accent']}
+PageButtonAlignment=Last Candidate
+FullWidthHighlight=True
+
+[InputPanel/TextMargin]
+Left=10
+Right=10
+Top=6
+Bottom=6
+
+[InputPanel/ContentMargin]
+Left=8
+Right=8
+Top=8
+Bottom=8
+
+[InputPanel/Background]
+Color=#{p['base']}e6
+BorderColor=#{p['accent']}b3
+BorderWidth=2
+
+[InputPanel/Highlight]
+Color=#{p['accent']}ff
+
+[InputPanel/Highlight/HighlightClickMargin]
+Left=6
+Right=6
+Top=4
+Bottom=4
+
+[Menu]
+NormalColor=#{p['fg']}
+HighlightCandidateColor=#{p['deep']}
+Spacing=4
+
+[Menu/Background]
+Color=#{p['base']}f0
+BorderColor=#{p['edge']}cc
+BorderWidth=2
+
+[Menu/Highlight]
+Color=#{p['accent']}ff
+""")
+
+    # 17. Eww dashboard SCSS tokens
+    (out / 'eww.scss').write_text(f"""// Generated by dotfiles theme switcher ({name})
+$base: #{p['base']};
+$deep: #{p['deep']};
+$surface: #{p['surface']};
+$hover: #{p['hover']};
+$edge: #{p['edge']};
+$fg: #{p['fg']};
+$muted: #{p['muted']};
+$accent: #{p['accent']};
+$accent2: #{p['accent2']};
+$red: #{p['red']};
+$green: #{p['green']};
+$yellow: #{p['yellow']};
+$blue: #{p['blue']};
+$purple: #{p['purple']};
+$cyan: #{p['cyan']};
+$glass-bg: {rgba(p['base'], '0.86')};
+$glass-card: {rgba(p['surface'], '0.72')};
+$glass-border: {rgba(p['edge'], '0.55')};
+""")
+
+    # 18. Browser custom startpage CSS variables
+    (out / 'startpage.css').write_text(f""":root {{
+  --theme-name: "{name}";
+  --base: #{p['base']};
+  --deep: #{p['deep']};
+  --surface: #{p['surface']};
+  --hover: #{p['hover']};
+  --edge: #{p['edge']};
+  --fg: #{p['fg']};
+  --muted: #{p['muted']};
+  --accent: #{p['accent']};
+  --accent2: #{p['accent2']};
+  --red: #{p['red']};
+  --green: #{p['green']};
+  --yellow: #{p['yellow']};
+  --blue: #{p['blue']};
+  --purple: #{p['purple']};
+  --cyan: #{p['cyan']};
+  --glass: {rgba(p['base'], '0.78')};
+  --card: {rgba(p['surface'], '0.68')};
+  --border: {rgba(p['edge'], '0.52')};
+}}
+""")
+
+    # 19. Fastfetch themed JSONC config
+    (out / 'fastfetch.jsonc').write_text(json.dumps({
+        '$schema': 'https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json',
+        'logo': {
+            'type': 'small',
+            'padding': {'top': 1, 'left': 2, 'right': 3},
+            'color': {'1': f'#{p["accent"]}', '2': f'#{p["accent2"]}'},
+        },
+        'display': {
+            'separator': '  ',
+            'color': {
+                'keys': f'#{p["accent"]}',
+                'title': f'#{p["accent2"]}',
+                'output': f'#{p["fg"]}',
+            },
+        },
+        'modules': [
+            {'type': 'title', 'format': '{user-name-colored}@{host-name-colored}'},
+            {'type': 'separator', 'string': '─'},
+            {'type': 'os', 'key': '󰣇 OS'},
+            {'type': 'kernel', 'key': '󰌽 Kernel'},
+            {'type': 'wm', 'key': ' WM'},
+            {'type': 'terminal', 'key': ' Term'},
+            {'type': 'shell', 'key': ' Shell'},
+            {'type': 'cpu', 'key': ' CPU'},
+            {'type': 'gpu', 'key': '󰢮 GPU'},
+            {'type': 'memory', 'key': ' RAM'},
+            {'type': 'disk', 'key': '󰋊 Disk', 'folders': '/'},
+            {'type': 'battery', 'key': '󰁹 Bat'},
+            {'type': 'uptime', 'key': '󰅐 Up'},
+            'break',
+            {'type': 'colors', 'symbol': 'circle'},
+        ],
+    }, indent=2) + '\n')
+
+    # 20. SDDM login theme palette snippet
+    (out / 'sddm.conf').write_text(f"""[General]
+Font="JetBrainsMono Nerd Font"
+FontSize=12
+Background="Backgrounds/rice-wallpaper"
+DimBackgroundImage="0.35"
+BlurRadius="24"
+FormPosition="center"
+BackgroundColor="#{p['base']}"
+MainColor="#{p['fg']}"
+AccentColor="#{p['accent']}"
+OverrideTextFieldColor="#{p['deep']}"
+OverrideLoginButtonTextColor="#{p['deep']}"
+RoundCorners="14"
+""")
+
+    # 21. GTK settings.ini snippets (updated when switched)
+    gtk_dark = '1' if not is_light else '0'
+    (out / 'gtk-settings.ini').write_text(
+        '[Settings]\n'
+        f'gtk-theme-name={p.get("gtk_theme", "Adwaita-dark" if not is_light else "Adwaita")}\n'
+        f'gtk-icon-theme-name={p.get("icon_theme", "Papirus-Dark" if not is_light else "Papirus-Light")}\n'
+        f'gtk-cursor-theme-name={p.get("cursor_theme", "Bibata-Modern-Ice")}\n'
+        'gtk-cursor-theme-size=24\n'
+        'gtk-font-name=JetBrainsMono Nerd Font 11\n'
+        f'gtk-application-prefer-dark-theme={gtk_dark}\n'
+    )
+
+
+def apply_live_reloads(name: str, p: dict):
+    uid = str(os.getuid())
+    for process, command in [
+        ('Hyprland', ['hyprctl', 'reload']),
+        ('waybar', ['pkill', '-USR2', '-x', 'waybar']),
+        ('swaync', ['swaync-client', '-rs']),
+        ('kitty', ['pkill', '-USR1', '-x', 'kitty']),
+        ('fcitx5', ['fcitx5-remote', '-r']),
+        ('eww', ['eww', 'reload']),
+    ]:
         if not shutil.which(command[0]) or subprocess.call(
-                ['pgrep', '-u', str(os.getuid()), '-x', process],
+                ['pgrep', '-u', uid, '-x', process],
                 stdout=subprocess.DEVNULL):
             continue
         if command[0] == 'pkill':
-            command.extend(['-u', str(os.getuid())])
+            command.extend(['-u', uid])
         try:
             subprocess.run(command, check=True, timeout=5)
         except subprocess.SubprocessError as error:
             print('Reload failed for', process, error)
-    for unit, process in [('swayosd-server.service', 'swayosd-server'),
-                          ('hyprpaper.service', 'hyprpaper')]:
+
+    # Tmux live reload if a server is running
+    if shutil.which('tmux') and subprocess.call(
+            ['tmux', 'list-sessions'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+        try:
+            subprocess.run(
+                ['tmux', 'source-file', str(Path.home() / '.config/tmux/tmux.conf')],
+                check=False, timeout=5,
+            )
+        except subprocess.SubprocessError:
+            pass
+
+    # Live GTK dark/light & icon/cursor preference via gsettings
+    if shutil.which('gsettings'):
+        scheme = 'prefer-light' if p.get('mode') == 'light' else 'prefer-dark'
+        for key, val in [
+            ('color-scheme', scheme),
+            ('gtk-theme', p.get('gtk_theme', 'Adwaita-dark')),
+            ('icon-theme', p.get('icon_theme', 'Papirus-Dark')),
+            ('cursor-theme', p.get('cursor_theme', 'Bibata-Modern-Ice')),
+        ]:
+            subprocess.run(
+                ['gsettings', 'set', 'org.gnome.desktop.interface', key, val],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=3,
+            )
+
+    # Restart user services cleanly (SwayOSD & Hyprpaper)
+    for unit, process in [
+        ('swayosd-server.service', 'swayosd-server'),
+        ('hyprpaper.service', 'hyprpaper'),
+    ]:
         if shutil.which('systemctl') and subprocess.call(
                 ['systemctl', '--user', 'is-active', '--quiet', unit],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL) == 0:
             try:
-                subprocess.run(
-                    ['systemctl', '--user', 'restart', unit],
-                    check=True, timeout=5)
+                subprocess.run(['systemctl', '--user', 'restart', unit], check=True, timeout=5)
             except subprocess.SubprocessError as error:
                 print('Reload failed for', process, error)
         elif shutil.which(process) and subprocess.call(
-                ['pgrep', '-u', str(os.getuid()), '-x', process],
+                ['pgrep', '-u', uid, '-x', process],
                 stdout=subprocess.DEVNULL) == 0:
             try:
-                subprocess.run(
-                    ['pkill', '-u', str(os.getuid()), '-x', process],
-                    check=False, timeout=5)
+                subprocess.run(['pkill', '-u', uid, '-x', process], check=False, timeout=5)
                 for _ in range(20):
-                    if subprocess.call(
-                            ['pgrep', '-u', str(os.getuid()), '-x', process],
-                            stdout=subprocess.DEVNULL) != 0:
+                    if subprocess.call(['pgrep', '-u', uid, '-x', process], stdout=subprocess.DEVNULL) != 0:
                         break
                     time.sleep(0.05)
                 subprocess.Popen(
@@ -454,3 +1002,101 @@ if not args.no_reload:
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 print('Reload failed for', process, error)
+
+    if shutil.which('notify-send'):
+        subprocess.run(
+            ['notify-send', '-a', 'Theme', '-t', '2200', f'Theme: {name}', f'Mode: {p.get("mode", "dark")}'],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=3,
+        )
+
+
+def main():
+    root = Path(__file__).resolve().parent
+    palettes = tomllib.loads((root / 'palettes.toml').read_text())
+    active = root / 'active'
+
+    parser = argparse.ArgumentParser(description='Unified desktop theme switcher')
+    parser.add_argument('name', nargs='?', help='Palette name (or omit to list)')
+    parser.add_argument('--no-reload', action='store_true', help='Generate files and switch symlink without live reloads')
+    parser.add_argument('--toggle', action='store_true', help='Toggle between dark and light variant of current theme')
+    parser.add_argument('--next', action='store_true', help='Cycle to the next palette')
+    parser.add_argument('--pick', action='store_true', help='Open interactive Wofi theme picker')
+    parser.add_argument('--all', action='store_true', help='Regenerate all palettes without changing active selection')
+    parser.add_argument('--from-wallpaper', metavar='IMAGE', help='Generate dynamic wallpaper palette via matugen or built-in extractor')
+    parser.add_argument('--mode', choices=('dark', 'light'), default='dark', help='Mode for --from-wallpaper')
+    args = parser.parse_args()
+
+    current_name = active.resolve().name if active.exists() else next(iter(palettes))
+
+    if args.all:
+        for pname, pval in palettes.items():
+            if not all(re.fullmatch('[0-9a-fA-F]{6}', pval[k]) for k in COLOR_KEYS):
+                parser.error(f'Use six hex digits per color in {pname}')
+            generate_palette_files(root / pname, pname, pval)
+        print('Regenerated palettes:', ', '.join(palettes))
+        return
+
+    if args.pick:
+        entries = ['Toggle Dark / Light'] + [
+            f'{"● " if n == current_name else "  "}{n} ({palettes[n].get("mode", "dark")})'
+            for n in palettes
+        ]
+        try:
+            chosen = subprocess.check_output(
+                ['wofi', '--dmenu', '--prompt', 'Theme', '--width', '360', '--height', '260'],
+                input='\n'.join(entries), text=True,
+            ).strip()
+        except subprocess.SubprocessError:
+            return
+        if not chosen:
+            return
+        if chosen == 'Toggle Dark / Light':
+            args.toggle = True
+        else:
+            args.name = chosen.lstrip('● ').split()[0]
+
+    if args.from_wallpaper:
+        img = Path(args.from_wallpaper).expanduser().resolve()
+        if not img.is_file():
+            parser.error(f'Wallpaper not found: {img}')
+        p = extract_palette_from_wallpaper(img, args.mode)
+        out = root / 'wallpaper'
+        generate_palette_files(out, 'wallpaper', p)
+        wp = out / 'wallpaper'
+        if wp.exists() or wp.is_symlink():
+            wp.unlink()
+        wp.symlink_to(img)
+        target_name = 'wallpaper'
+    else:
+        if args.toggle:
+            cur = palettes.get(current_name, {})
+            target_name = cur.get('pair', 'catppuccin-latte' if cur.get('mode') == 'dark' else 'catppuccin')
+        elif args.next:
+            names = list(palettes)
+            idx = (names.index(current_name) + 1) % len(names) if current_name in names else 0
+            target_name = names[idx]
+        elif args.name:
+            target_name = args.name
+        else:
+            for pname in palettes:
+                marker = '*' if current_name == pname else ' '
+                print(f'{marker} {pname:18s} ({palettes[pname].get("mode", "dark")})')
+            return
+
+        if target_name not in palettes:
+            parser.error(f'Unknown palette: {target_name} (choose from {", ".join(palettes)})')
+        p = palettes[target_name]
+        if not all(re.fullmatch('[0-9a-fA-F]{6}', p[k]) for k in COLOR_KEYS):
+            parser.error(f'Use six hex digits per color in {target_name}')
+        generate_palette_files(root / target_name, target_name, p)
+
+    link = root / f'.active-{os.getpid()}'
+    link.symlink_to(target_name)
+    link.replace(active)
+    print('Active theme', target_name)
+    if not args.no_reload:
+        apply_live_reloads(target_name, p)
+
+
+if __name__ == '__main__':
+    main()
