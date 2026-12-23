@@ -414,6 +414,8 @@ class SettingsApp(Gtk.Window):
         net_card = self._card("Wi-Fi Networks")
         hdr_btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         net_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        syncing_wifi = [False]
+        saved_conns = set()
 
         def connect_ssid(ssid, secured):
             def _do_connect(password=None):
@@ -422,9 +424,7 @@ class SettingsApp(Gtk.Window):
                     cmd += ["password", password]
                 self._pool.submit(lambda: (subprocess.run(cmd, check=False), GLib.idle_add(load_networks, False)))
 
-            # Try saved connection first; prompt only if secured & not already saved
-            saved = si.run_out(["nmcli", "-t", "-f", "NAME", "con", "show"], timeout=0.6).splitlines()
-            if not secured or ssid in saved:
+            if not secured or ssid in saved_conns:
                 _do_connect()
                 return
             dlg = Gtk.Dialog(title=f"Connect to {ssid}", parent=self, flags=0)
@@ -466,20 +466,26 @@ class SettingsApp(Gtk.Window):
             net_list.show_all()
             return False
 
+        def apply_wifi_header(on, active_ssid, ip_short):
+            syncing_wifi[0] = True
+            wifi_sw.set_active(on)
+            syncing_wifi[0] = False
+            ssid_val.set_text(active_ssid)
+            ip_val.set_text(ip_short)
+            return False
+
         def load_networks(rescan=False):
             def _work():
                 on, active_ssid = si.get_wifi_fast()
                 ip_txt = si.run_out(["ip", "-4", "-br", "addr", "show", "up"], "—", timeout=0.5)
                 ip_short = ip_txt.splitlines()[0] if ip_txt else "—"
-                GLib.idle_add(lambda: (
-                    wifi_sw.set_active(on),
-                    ssid_val.set_text(active_ssid),
-                    ip_val.set_text(ip_short),
-                    False,
-                )[-1])
+                GLib.idle_add(apply_wifi_header, on, active_ssid, ip_short)
                 if not on or not shutil.which("nmcli"):
                     GLib.idle_add(render_networks, [])
                     return
+                saved = si.run_out(["nmcli", "-t", "-f", "NAME", "con", "show"], "", timeout=0.6).splitlines()
+                saved_conns.clear()
+                saved_conns.update(saved)
                 cmd = ["nmcli", "--rescan", "yes" if rescan else "no", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "dev", "wifi", "list"]
                 raw = si.run_out(cmd, "", timeout=6 if rescan else 1.5)
                 seen = set()
@@ -493,7 +499,13 @@ class SettingsApp(Gtk.Window):
                 GLib.idle_add(render_networks, rows)
             self._pool.submit(_work)
 
-        wifi_sw.connect("state-set", lambda _s, st: (self._pool.submit(lambda: (si.set_wifi_enabled(st), GLib.timeout_add(450, lambda: (load_networks(False), False)[1]))), False)[1])
+        def on_wifi_switch(_s, st):
+            if syncing_wifi[0]:
+                return False
+            self._pool.submit(lambda: (si.set_wifi_enabled(st), GLib.timeout_add(450, lambda: (load_networks(False), False)[1])))
+            return False
+
+        wifi_sw.connect("state-set", on_wifi_switch)
         hdr_btns.pack_start(self._btn("Rescan Wi-Fi", lambda: load_networks(True), "primary"), False, False, 0)
         hdr_btns.pack_start(self._btn("Advanced (nm-connection-editor)", lambda: si.spawn(["nm-connection-editor"])), False, False, 0)
         net_card.pack_start(hdr_btns, False, False, 0)
@@ -517,10 +529,13 @@ class SettingsApp(Gtk.Window):
 
         dcard = self._card("Paired & Nearby Devices")
         dlist = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        syncing_bt = [False]
 
         def render_devices(powered, adapter, devices):
             self._bt_adapter = adapter
+            syncing_bt[0] = True
             bt_sw.set_active(powered)
+            syncing_bt[0] = False
             for ch in dlist.get_children():
                 dlist.remove(ch)
             if not powered:
@@ -548,7 +563,13 @@ class SettingsApp(Gtk.Window):
         def refresh():
             self._pool.submit(lambda: GLib.idle_add(render_devices, *si.get_bluetooth_fast()))
 
-        bt_sw.connect("state-set", lambda _s, st: (self._pool.submit(lambda: (si.set_bluetooth_power(self._bt_adapter, st), GLib.timeout_add(300, lambda: (refresh(), False)[1]))), False)[1])
+        def on_bt_switch(_s, st):
+            if syncing_bt[0]:
+                return False
+            self._pool.submit(lambda: (si.set_bluetooth_power(self._bt_adapter, st), GLib.timeout_add(300, lambda: (refresh(), False)[1])))
+            return False
+
+        bt_sw.connect("state-set", on_bt_switch)
         brow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         brow.pack_start(self._btn("Refresh", refresh, "primary"), False, False, 0)
         brow.pack_start(self._btn("Pair New Device (Blueman)", lambda: si.spawn(["blueman-manager"])), False, False, 0)
@@ -577,24 +598,42 @@ class SettingsApp(Gtk.Window):
             sliders[target] = (s, vl)
             card.pack_start(s, False, False, 0)
 
+        timers = {}
+        syncing_vol = [True]
+
         def _populate():
             res = {t: si.get_volume_wpctl(t) for t in sliders}
             def _apply():
+                syncing_vol[0] = True
                 for t, (pct, muted) in res.items():
                     s, vl = sliders[t]
                     s.set_value(pct)
                     vl.set_text(f"{pct}%" + (" (Muted)" if muted else ""))
-                    s.connect("value-changed", lambda sc, tgt=t, l=vl: (
-                        l.set_text(f"{int(round(sc.get_value()))}%"),
-                        self._pool.submit(subprocess.run, ["wpctl", "set-volume", tgt, f"{int(round(sc.get_value()))}%"], check=False),
-                    ))
+                syncing_vol[0] = False
                 return False
             GLib.idle_add(_apply)
+
+        for target, (s, vl) in sliders.items():
+            def on_slide(sc, tgt=target, l=vl):
+                if syncing_vol[0]:
+                    return
+                val = int(round(sc.get_value()))
+                l.set_text(f"{val}%")
+                if timers.get(tgt):
+                    GLib.source_remove(timers[tgt])
+                timers[tgt] = GLib.timeout_add(
+                    25, lambda v=val, t=tgt: (self._pool.submit(subprocess.run, ["wpctl", "set-volume", t, f"{v}%"], check=False), False)[1]
+                )
+            s.connect("value-changed", on_slide)
+
         self._pool.submit(_populate)
 
+        def toggle_mute(tgt):
+            self._pool.submit(lambda: (subprocess.run(["wpctl", "set-mute", tgt, "toggle"], check=False), _populate()))
+
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        row.pack_start(self._btn("Mute Output", lambda: self._pool.submit(subprocess.run, ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"], check=False)), False, False, 0)
-        row.pack_start(self._btn("Mute Mic", lambda: self._pool.submit(subprocess.run, ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"], check=False)), False, False, 0)
+        row.pack_start(self._btn("Mute Output", lambda: toggle_mute("@DEFAULT_AUDIO_SINK@")), False, False, 0)
+        row.pack_start(self._btn("Mute Mic", lambda: toggle_mute("@DEFAULT_AUDIO_SOURCE@")), False, False, 0)
         row.pack_start(self._btn("Full Mixer (Pavucontrol)", lambda: si.spawn(["pavucontrol"]), "primary"), False, False, 0)
         card.pack_start(row, False, False, 4)
         box.pack_start(card, False, False, 0)

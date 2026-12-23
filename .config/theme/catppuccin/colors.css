@@ -16,6 +16,6 @@
 @define-color rice_bg_glass rgba(30, 30, 46, 0.84);
 @define-color rice_surface_glass rgba(49, 50, 68, 0.78);
 @define-color rice_deep_glass rgba(17, 17, 27, 0.88);
-@define-color rice_border_glass rgba(88, 91, 112, 0.60);
+@define-color rice_border_glass rgba(88, 91, 112, 0.55);
 @define-color rice_accent_glass rgba(137, 180, 250, 0.22);
-@define-color rice_sheen rgba(205, 214, 244, 0.08);
+@define-color rice_sheen rgba(255, 255, 255, 0.09);

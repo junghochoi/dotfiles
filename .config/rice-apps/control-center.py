@@ -6,6 +6,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 
 PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-control-center.pid"
 
@@ -233,10 +234,11 @@ class ControlCenter(Gtk.Window):
         self._bri_timer = None
         self._vol_timer = None
         self._syncing_sliders = False
+        self._suppress_focus_until = time.monotonic() + 0.5
 
         self._build_ui()
         self.connect("key-press-event", self._on_key)
-        self.connect("focus-out-event", lambda *_: self.quit_app())
+        self.connect("focus-out-event", self._on_focus_out)
         self.connect("destroy", lambda *_: self.quit_app())
 
         # Populate live states asynchronously AFTER first frame renders
@@ -251,6 +253,17 @@ class ControlCenter(Gtk.Window):
         PID_FILE.unlink(missing_ok=True)
         self._pool.shutdown(wait=False)
         Gtk.main_quit()
+
+    def _on_focus_out(self, _w, _ev):
+        if time.monotonic() < self._suppress_focus_until:
+            return False
+        GLib.timeout_add(140, self._check_unfocused)
+        return False
+
+    def _check_unfocused(self):
+        if time.monotonic() >= self._suppress_focus_until and not self.has_toplevel_focus():
+            self.quit_app()
+        return False
 
     def _on_key(self, _w, ev):
         if ev.keyval == Gdk.KEY_Escape:
@@ -567,6 +580,7 @@ class ControlCenter(Gtk.Window):
         ))
 
     def _toggle_theme_mode(self):
+        self._suppress_focus_until = time.monotonic() + 2.0
         self.mode_sub.set_text("Switching…")
         def _work():
             subprocess.run([str(Path.home() / ".config/theme/theme"), "--toggle"], check=False)

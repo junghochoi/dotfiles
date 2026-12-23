@@ -13,9 +13,9 @@
 @define-color rice_blue #1e66f5;
 @define-color rice_purple #8839ef;
 @define-color rice_cyan #179299;
-@define-color rice_bg_glass rgba(239, 241, 245, 0.88);
-@define-color rice_surface_glass rgba(204, 208, 218, 0.85);
+@define-color rice_bg_glass rgba(239, 241, 245, 0.90);
+@define-color rice_surface_glass rgba(204, 208, 218, 0.86);
 @define-color rice_deep_glass rgba(220, 224, 232, 0.88);
-@define-color rice_border_glass rgba(156, 160, 176, 0.60);
+@define-color rice_border_glass rgba(156, 160, 176, 0.45);
 @define-color rice_accent_glass rgba(30, 102, 245, 0.22);
-@define-color rice_sheen rgba(76, 79, 105, 0.08);
+@define-color rice_sheen rgba(255, 255, 255, 0.65);

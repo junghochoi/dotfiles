@@ -141,15 +141,16 @@ def generate_palette_files(out: Path, name: str, p: dict):
     is_light = mode == 'light'
     colors = {k: p[k] for k in COLOR_KEYS}
 
+    sheen = rgba('ffffff', '0.65' if is_light else '0.09')
     # 1. GTK / Waybar / Keybindings CSS variables
     (out / 'colors.css').write_text(
         ''.join(f'@define-color rice_{k} #{v};\n' for k, v in colors.items())
-        + f'@define-color rice_bg_glass {rgba(p["base"], "0.84" if not is_light else "0.88")};\n'
-        + f'@define-color rice_surface_glass {rgba(p["surface"], "0.78" if not is_light else "0.85")};\n'
+        + f'@define-color rice_bg_glass {rgba(p["base"], "0.84" if not is_light else "0.90")};\n'
+        + f'@define-color rice_surface_glass {rgba(p["surface"], "0.78" if not is_light else "0.86")};\n'
         + f'@define-color rice_deep_glass {rgba(p["deep"], "0.88")};\n'
-        + f'@define-color rice_border_glass {rgba(p["edge"], "0.60")};\n'
+        + f'@define-color rice_border_glass {rgba(p["edge"], "0.55" if not is_light else "0.45")};\n'
         + f'@define-color rice_accent_glass {rgba(p["accent"], "0.22")};\n'
-        + f'@define-color rice_sheen {rgba(p["fg"], "0.08")};\n'
+        + f'@define-color rice_sheen {sheen};\n'
     )
 
     # 2. Hyprland Lua colors + metadata
@@ -428,34 +429,38 @@ window#osd progressbar.segmented progress {{
             )
             (wlogout_icons_dir / f'{icon_name}{suffix}.svg').write_text(svg)
 
+    wlogout_shadow = 'rgba(0, 0, 0, 0.12)' if is_light else 'rgba(0, 0, 0, 0.30)'
+    wlogout_shadow_hi = 'rgba(0, 0, 0, 0.18)' if is_light else 'rgba(0, 0, 0, 0.42)'
+    wlogout_sheen = rgba('ffffff', '0.75' if is_light else '0.11')
+    wlogout_sheen_hi = rgba('ffffff', '0.90' if is_light else '0.18')
+
     (out / 'wlogout.css').write_text(f"""* {{
     background-image: none;
     box-shadow: none;
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", sans-serif;
     font-size: 13.5px;
     font-weight: 700;
-    letter-spacing: 0.8px;
     outline-style: none;
 }}
 
 window {{
-    background-color: {rgba(p['deep'], '0.72')};
+    background-color: {rgba(p['deep'], '0.68' if not is_light else '0.62')};
     color: #{p['fg']};
 }}
 
 button {{
     color: #{p['muted']};
-    background-color: {rgba(p['base'], '0.86')};
-    border: 1.5px solid {rgba(p['edge'], '0.55')};
+    background-color: {rgba(p['base'], '0.88' if not is_light else '0.92')};
+    border: 1.5px solid {rgba(p['edge'], '0.55' if not is_light else '0.45')};
     border-radius: 24px;
     margin-top: 8px;
     margin-bottom: 8px;
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.10')}, 0 12px 32px rgba(0, 0, 0, 0.28);
+    box-shadow: inset 0 1px 0 {wlogout_sheen}, 0 10px 28px {wlogout_shadow};
     background-repeat: no-repeat;
     background-position: center 27%;
-    background-size: 92px;
-    padding-top: 134px;
-    padding-bottom: 18px;
+    background-size: 84px;
+    padding-top: 118px;
+    padding-bottom: 16px;
     transition: all 100ms ease;
 }}
 
@@ -467,7 +472,7 @@ button:hover {{
     background-color: {rgba(p['surface'], '0.96')};
     border-color: #{p['accent']};
     color: #{p['accent']};
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.18')}, 0 0 0 1px {rgba(p['accent'], '0.45')}, 0 18px 38px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 {wlogout_sheen_hi}, 0 0 0 1px {rgba(p['accent'], '0.45')}, 0 16px 34px {wlogout_shadow_hi};
 }}
 
 #lock {{ background-image: image(url("wlogout-icons/lock.svg")); }}
@@ -478,7 +483,7 @@ button:hover {{
     background-image: image(url("wlogout-icons/logout-focus.svg"));
     border-color: #{p['accent2']};
     color: #{p['accent2']};
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.18')}, 0 0 0 1px {rgba(p['accent2'], '0.45')}, 0 18px 38px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 {wlogout_sheen_hi}, 0 0 0 1px {rgba(p['accent2'], '0.45')}, 0 16px 34px {wlogout_shadow_hi};
 }}
 
 #suspend {{ background-image: image(url("wlogout-icons/suspend.svg")); }}
@@ -486,7 +491,7 @@ button:hover {{
     background-image: image(url("wlogout-icons/suspend-focus.svg"));
     border-color: #{p['cyan']};
     color: #{p['cyan']};
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.18')}, 0 0 0 1px {rgba(p['cyan'], '0.45')}, 0 18px 38px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 {wlogout_sheen_hi}, 0 0 0 1px {rgba(p['cyan'], '0.45')}, 0 16px 34px {wlogout_shadow_hi};
 }}
 
 #reboot {{ background-image: image(url("wlogout-icons/reboot.svg")); }}
@@ -494,7 +499,7 @@ button:hover {{
     background-image: image(url("wlogout-icons/reboot-focus.svg"));
     border-color: #{p['yellow']};
     color: #{p['yellow']};
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.18')}, 0 0 0 1px {rgba(p['yellow'], '0.45')}, 0 18px 38px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 {wlogout_sheen_hi}, 0 0 0 1px {rgba(p['yellow'], '0.45')}, 0 16px 34px {wlogout_shadow_hi};
 }}
 
 #shutdown {{ background-image: image(url("wlogout-icons/shutdown.svg")); }}
@@ -502,7 +507,7 @@ button:hover {{
     background-image: image(url("wlogout-icons/shutdown-focus.svg"));
     border-color: #{p['red']};
     color: #{p['red']};
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.18')}, 0 0 0 1px {rgba(p['red'], '0.45')}, 0 18px 38px rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 1px 0 {wlogout_sheen_hi}, 0 0 0 1px {rgba(p['red'], '0.45')}, 0 16px 34px {wlogout_shadow_hi};
 }}
 """)
 
@@ -883,7 +888,7 @@ Color=#{p['accent']}ff
             'break',
             {'type': 'colors', 'symbol': 'circle'},
         ],
-    }, indent=2) + '\n')
+    }, indent=2, ensure_ascii=False) + '\n')
 
     # 20. SDDM login theme palette snippet
     (out / 'sddm.conf').write_text(f"""[General]

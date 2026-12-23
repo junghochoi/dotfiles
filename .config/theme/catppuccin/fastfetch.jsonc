@@ -27,52 +27,52 @@
     },
     {
       "type": "separator",
-      "string": "\u2500"
+      "string": "─"
     },
     {
       "type": "os",
-      "key": "\udb82\udcc7 OS"
+      "key": "󰣇 OS"
     },
     {
       "type": "kernel",
-      "key": "\udb80\udf3d Kernel"
+      "key": "󰌽 Kernel"
     },
     {
       "type": "wm",
-      "key": "\uf359 WM"
+      "key": " WM"
     },
     {
       "type": "terminal",
-      "key": "\ue795 Term"
+      "key": " Term"
     },
     {
       "type": "shell",
-      "key": "\uf489 Shell"
+      "key": " Shell"
     },
     {
       "type": "cpu",
-      "key": "\uf4bc CPU"
+      "key": " CPU"
     },
     {
       "type": "gpu",
-      "key": "\udb82\udcae GPU"
+      "key": "󰢮 GPU"
     },
     {
       "type": "memory",
-      "key": "\uefc5 RAM"
+      "key": " RAM"
     },
     {
       "type": "disk",
-      "key": "\udb80\udeca Disk",
+      "key": "󰋊 Disk",
       "folders": "/"
     },
     {
       "type": "battery",
-      "key": "\udb80\udc79 Bat"
+      "key": "󰁹 Bat"
     },
     {
       "type": "uptime",
-      "key": "\udb80\udd50 Up"
+      "key": "󰅐 Up"
     },
     "break",
     {

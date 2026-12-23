@@ -98,7 +98,7 @@
     },
     "network": {
         "format-wifi": "",
-        "format-ethernet": "",
+        "format-ethernet": "",
         "format-disconnected": "",
         "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}",
         "tooltip-format-ethernet": "Ethernet · {ipaddr}",
@@ -159,8 +159,8 @@
             "dnd-inhibited-notification": "<sup>•</sup>"
         },
         "tooltip": true,
-        "on-click": "swaync-client -t",
-        "on-click-right": "swaync-client -d",
+        "on-click": "swaync-client -t -sw",
+        "on-click-right": "swaync-client -d -sw",
         "exec-on-event": false
     },
     "custom/power": {
