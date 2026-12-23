@@ -32,7 +32,7 @@ bind("SUPER + ALT + R", hl.dsp.layout("togglesplit"), "Toggle split")
 bind("SUPER + ALT + E", require("equalize"), "Equalize tiles")
 bind("SUPER + M", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }), "Toggle maximize")
 bind("SUPER + CTRL + R", hl.dsp.reload_config(), "Reload configuration")
-bind("SUPER + SHIFT + X", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
+bind("SUPER + CTRL + X", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"), "Lock screen")
 bind("SUPER + ESCAPE", hl.dsp.exec_cmd("$HOME/.config/wlogout/toggle.sh"), "Power menu")
 
 -- Rice utilities: screenshots, clipboard, color picker, themes, wallpaper, night light

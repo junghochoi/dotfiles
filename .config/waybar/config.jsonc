@@ -1,6 +1,7 @@
 {
     "layer": "top",
     "position": "top",
+    "reload_style_on_change": false,
     "height": 38,
     "margin-top": 8,
     "margin-left": 14,
