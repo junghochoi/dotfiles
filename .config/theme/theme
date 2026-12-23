@@ -47,6 +47,13 @@ def argb(hex_color, alpha_hex='ff'):
     return f'#{alpha_hex}{hex_color}'
 
 
+def blend(top, bottom, amount):
+    return ''.join(
+        f'{round(a * amount + b * (1 - amount)):02x}'
+        for a, b in zip(bytes.fromhex(top), bytes.fromhex(bottom))
+    )
+
+
 def extract_palette_from_wallpaper(image_path: Path, mode: str = 'dark'):
     if shutil.which('matugen'):
         try:
@@ -175,7 +182,7 @@ def generate_palette_files(out: Path, name: str, p: dict):
         background='base', foreground='fg', cursor='accent',
         cursor_text_color='base', selection_foreground='base',
         selection_background='accent', url_color='cyan',
-        mark1_foreground='cyan', mark1_background='base',
+        mark1_foreground='cyan',
         active_border_color='accent', inactive_border_color='edge',
         bell_border_color='yellow',
         active_tab_background='accent', active_tab_foreground='base',
@@ -187,6 +194,7 @@ def generate_palette_files(out: Path, name: str, p: dict):
         kitty[f'color{i}'] = key
     (out / 'kitty.conf').write_text(
         ''.join(f'{k} #{p[v]}\n' for k, v in kitty.items())
+        + f'mark1_background #{blend(p["cyan"], p["base"], 0.18)}\n'
         + 'background_opacity 0.88\n'
         + 'background_blur 24\n'
     )
