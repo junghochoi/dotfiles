@@ -420,7 +420,17 @@ if not args.no_reload:
             subprocess.run(command, check=True, timeout=5)
         except subprocess.SubprocessError as error:
             print('Reload failed for', process, error)
-    if shutil.which('swayosd-server') and subprocess.call(
+    if shutil.which('systemctl') and subprocess.call(
+            ['systemctl', '--user', 'is-active', '--quiet', 'swayosd-server.service'],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL) == 0:
+        try:
+            subprocess.run(
+                ['systemctl', '--user', 'restart', 'swayosd-server.service'],
+                check=True, timeout=5)
+        except subprocess.SubprocessError as error:
+            print('Reload failed for swayosd-server', error)
+    elif shutil.which('swayosd-server') and subprocess.call(
             ['pgrep', '-u', str(os.getuid()), '-x', 'swayosd-server'],
             stdout=subprocess.DEVNULL) == 0:
         try:
@@ -434,7 +444,7 @@ if not args.no_reload:
                     break
                 time.sleep(0.05)
             subprocess.Popen(
-                ['swayosd-server', '--top-margin', '0.06'],
+                ['swayosd-server'],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

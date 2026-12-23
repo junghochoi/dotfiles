@@ -1,4 +1,4 @@
 [server]
-top_margin = 0.06
+top_margin = 0.10
 max_volume = 100
 show_percentage = true
