@@ -74,6 +74,18 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.0, bezier = "qu
 hl.animation({ leaf = "workspaces", enabled = true, speed = 2.8, bezier = "overshot", style = "slidefade 20%" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.6, bezier = "smoothIn", style = "slidefadevert -30%" })
 
+hl.workspace_rule({
+    workspace = "special:magic",
+    gaps_out = 48,
+    gaps_in = 6,
+})
+hl.window_rule({
+    name = "scratchpad-border",
+    match = { workspace = "special:magic" },
+    border_color = "rgb(" .. c.green .. ")",
+    border_size = 3,
+})
+
 hl.window_rule({
     name = "maximized-border",
     match = { fullscreen_state_internal = 1 },
