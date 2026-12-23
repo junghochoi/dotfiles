@@ -569,6 +569,8 @@ set -g status-right-length 100
 set -g status-left "#[fg=#{p['accent']},bg=default]#[fg=#{p['deep']},bg=#{p['accent']},bold]  #S #[fg=#{p['accent']},bg=default] "
 set -g status-right "#[fg=#{p['surface']},bg=default]#[fg=#{p['cyan']},bg=#{p['surface']}]  #{{b:pane_current_path}} #[fg=#{p['surface']},bg=default] #[fg=#{p['accent2']},bg=default]#[fg=#{p['deep']},bg=#{p['accent2']},bold] 󰥔 %H:%M #[fg=#{p['accent2']},bg=default]"
 setw -g window-status-separator " "
+setw -g window-status-style "none"
+setw -g window-status-current-style "none"
 setw -g window-status-format "#[fg=#{p['surface']},bg=default]#[fg=#{p['muted']},bg=#{p['surface']}] #I #W #[fg=#{p['surface']},bg=default]"
 setw -g window-status-current-format "#[fg=#{p['accent']},bg=default]#[fg=#{p['deep']},bg=#{p['accent']},bold] #I #W #[fg=#{p['accent']},bg=default]"
 """)
