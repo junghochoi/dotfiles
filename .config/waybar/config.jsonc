@@ -93,7 +93,7 @@
             "default": ["", "", ""]
         },
         "scroll-step": 5,
-        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click": "$HOME/.config/rice-apps/control-center.sh",
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "tooltip-format": "{desc} · {volume}%\nScroll: volume · Right-click: mute"
     },
@@ -104,7 +104,7 @@
         "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}",
         "tooltip-format-ethernet": "Ethernet · {ipaddr}",
         "tooltip-format-disconnected": "Offline",
-        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click": "$HOME/.config/rice-apps/control-center.sh",
         "on-click-right": "$HOME/.config/rice-apps/settings.py --page network"
     },
     "bluetooth": {
@@ -115,7 +115,7 @@
         "tooltip-format": "Bluetooth: {status}",
         "tooltip-format-connected": "Bluetooth:\n{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias} ({device_battery_percentage}%)",
-        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click": "$HOME/.config/rice-apps/control-center.sh",
         "on-click-right": "$HOME/.config/rice-apps/settings.py --page bluetooth"
     },
     "battery": {
@@ -140,7 +140,7 @@
     "custom/control-center": {
         "format": "",
         "tooltip-format": "Control Center (Super+Shift+N) · Right-click: Settings",
-        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click": "$HOME/.config/rice-apps/control-center.sh",
         "on-click-right": "$HOME/.config/rice-apps/settings.py"
     },
     "custom/notifications": {

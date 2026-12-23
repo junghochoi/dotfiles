@@ -24,6 +24,7 @@ The lock screen loads a blurred per-theme wallpaper from ~/.config/theme/active/
 Hyprpaper loads ~/.config/theme/active/wallpaper with fit_mode = cover across all monitors (splash disabled) via the user systemd hyprpaper.service started from autostart.lua and restarted on theme switches.
 Hypridle starts with Hyprland (autostart.lua): dims display and keyboard backlight at 150 seconds, locks with a 5-second grace period at 300 seconds, turns displays off at 330 seconds, and suspends at 900 seconds.
 Waybar starts with Hyprland; its configuration and styling live in ~/.config/waybar.
+The Control Center (~/.config/rice-apps/control-center.py) starts hidden with Hyprland and stays resident; the Waybar icon and Super+Shift+N only signal it to show or hide. Its top margin follows control-center-margin-top in ~/.config/swaync/config.json.
 Wlogout uses ~/.config/wlogout/layout (five single-row actions: Lock, Logout, Suspend, Reboot, Shutdown, navigated with Arrow/Tab + Enter and Esc to close), a frosted blur layer rule for logout_dialog in rules.lua, themed SVGs/CSS via ~/.config/theme/active, and ~/.config/wlogout/toggle.sh for monitor-aware margins.
 SwayOSD starts with Hyprland (top center, below Waybar) and handles volume, brightness, and media OSD popups with frosted blur in rules.lua and theme styling in ~/.config/swayosd; keys fall back to wpctl, brightnessctl, and playerctl if SwayOSD is not running.
 No screensaver, theme imports, shader effects, or unavailable inherited defaults are started.

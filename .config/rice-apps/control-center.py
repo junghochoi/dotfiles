@@ -1,24 +1,59 @@
 #!/usr/bin/python3
-"""Instant (<35ms) macOS-style frosted glass Control Center popover for Hyprland."""
-import concurrent.futures
+"""macOS-style frosted glass Control Center popover for Hyprland.
+
+The process stays resident with the window prebuilt. Running this script again
+signals the resident instance to show or hide the panel. `--daemon` starts it
+hidden.
+"""
 import os
-from pathlib import Path
 import signal
-import subprocess
 import sys
-import time
 
-PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-control-center.pid"
+PID_PATH = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rice-control-center.pid")
+_DAEMON_ONLY = "--daemon" in sys.argv[1:]
 
-if PID_FILE.exists():
+
+def _resident_pid():
     try:
-        old_pid = int(PID_FILE.read_text().strip())
-        if old_pid != os.getpid():
-            os.kill(old_pid, signal.SIGTERM)
-            PID_FILE.unlink(missing_ok=True)
-            raise SystemExit(0)
-    except (ValueError, ProcessLookupError, PermissionError):
-        PID_FILE.unlink(missing_ok=True)
+        with open(PID_PATH) as fh:
+            pid = int(fh.read().strip())
+        with open(f"/proc/{pid}/cmdline", "rb") as fh:
+            cmdline = fh.read()
+    except (OSError, ValueError):
+        return None
+    if pid == os.getpid() or b"control-center.py" not in cmdline:
+        return None
+    return pid
+
+
+def _remove_pid_file():
+    try:
+        with open(PID_PATH) as fh:
+            if int(fh.read().strip()) == os.getpid():
+                os.unlink(PID_PATH)
+    except (OSError, ValueError):
+        pass
+
+
+_pid = _resident_pid()
+if _pid:
+    if _DAEMON_ONLY:
+        raise SystemExit(0)
+    try:
+        os.kill(_pid, signal.SIGUSR1)
+        raise SystemExit(0)
+    except OSError:
+        pass
+
+signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+with open(PID_PATH, "w") as fh:
+    fh.write(f"{os.getpid()}\n")
+
+import concurrent.futures
+import json
+from pathlib import Path
+import subprocess
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -34,6 +69,7 @@ except Exception as err:
          f"Install python-gobject: sudo pacman -S python-gobject gtk-layer-shell ({err})"],
         check=False,
     )
+    _remove_pid_file()
     raise SystemExit(1)
 
 HAS_LAYER_SHELL = False
@@ -45,6 +81,14 @@ except Exception:
     GtkLayerShell = None
 
 import sysinfo as si
+
+
+def _panel_top_margin():
+    try:
+        cfg = json.loads((Path.home() / ".config/swaync/config.json").read_text())
+        return int(cfg["control-center-margin-top"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 12
 
 
 CSS_TEMPLATE = """
@@ -216,7 +260,7 @@ class ControlCenter(Gtk.Window):
             GtkLayerShell.set_namespace(self, "rice-control-center")
             GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
             GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
-            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 54)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, _panel_top_margin())
             GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 14)
             GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
 
@@ -236,15 +280,15 @@ class ControlCenter(Gtk.Window):
         self._vol_timer = None
         self._syncing_sliders = False
         self._closed = False
-        self._suppress_focus_until = time.monotonic() + 0.5
+        self._suppress_focus_until = 0.0
+        self._focus_hidden_at = float("-inf")
+        self._css_stamp = self._theme_stamp()
 
         self._build_ui()
         self.connect("key-press-event", self._on_key)
         self.connect("focus-out-event", self._on_focus_out)
+        self.connect("delete-event", lambda *_: (self.hide_panel(), True)[1])
         self.connect("destroy", lambda *_: self.quit_app())
-
-        # Populate live states asynchronously AFTER first frame renders
-        GLib.idle_add(self._start_async_refresh)
 
     def load_css(self):
         colors_path = Path.home() / ".config/theme/active/colors.css"
@@ -255,10 +299,44 @@ class ControlCenter(Gtk.Window):
         if self._closed:
             return
         self._closed = True
-        PID_FILE.unlink(missing_ok=True)
+        _remove_pid_file()
         self._pool.shutdown(wait=False)
         if Gtk.main_level() > 0:
             Gtk.main_quit()
+
+    def _theme_stamp(self):
+        try:
+            st = (Path.home() / ".config/theme/active/colors.css").stat()
+            return (st.st_ino, st.st_mtime_ns)
+        except OSError:
+            return None
+
+    def show_panel(self):
+        stamp = self._theme_stamp()
+        if stamp != self._css_stamp:
+            self._css_stamp = stamp
+            self._after_theme()
+        self._refresh_nl()
+        bri = si.get_brightness()
+        if bri is not None and hasattr(self, "bri_scale"):
+            self._syncing_sliders = True
+            self.bri_scale.set_value(bri)
+            self.bri_pct.set_text(f"{bri}%")
+            self._syncing_sliders = False
+        self._suppress_focus_until = time.monotonic() + 0.5
+        self.show()
+        GLib.idle_add(self._start_async_refresh)
+
+    def hide_panel(self):
+        if self.get_visible():
+            self.hide()
+
+    def toggle(self):
+        if self.get_visible():
+            self.hide_panel()
+        elif time.monotonic() - self._focus_hidden_at > 0.3:
+            self.show_panel()
+        return True
 
     def _on_focus_out(self, _w, _ev):
         if time.monotonic() < self._suppress_focus_until:
@@ -267,13 +345,15 @@ class ControlCenter(Gtk.Window):
         return False
 
     def _check_unfocused(self):
-        if time.monotonic() >= self._suppress_focus_until and not self.has_toplevel_focus():
-            self.quit_app()
+        if (self.get_visible() and time.monotonic() >= self._suppress_focus_until
+                and not self.has_toplevel_focus()):
+            self._focus_hidden_at = time.monotonic()
+            self.hide_panel()
         return False
 
     def _on_key(self, _w, ev):
         if ev.keyval == Gdk.KEY_Escape:
-            self.quit_app()
+            self.hide_panel()
             return True
         return False
 
@@ -320,7 +400,7 @@ class ControlCenter(Gtk.Window):
 
     def _open_settings(self, page="appearance"):
         si.spawn([str(Path.home() / ".config/rice-apps/settings.py"), "--page", page])
-        self.quit_app()
+        self.hide_panel()
 
     def _build_ui(self):
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -490,10 +570,11 @@ class ControlCenter(Gtk.Window):
             b = Gtk.Button(label=glyph)
             b.get_style_context().add_class("cc-icon-btn")
             b.set_tooltip_text(tip)
-            b.connect("clicked", lambda _w, c=cmd: (si.spawn(c), self.quit_app()))
+            b.connect("clicked", lambda _w, c=cmd: (si.spawn(c), self.hide_panel()))
             footer.pack_end(b, False, False, 0)
         shell.pack_start(footer, False, False, 0)
 
+        shell.show_all()
         self.add(shell)
 
     def _start_async_refresh(self):
@@ -611,6 +692,8 @@ class ControlCenter(Gtk.Window):
         return False
 
     def _on_brightness(self, scale):
+        if self._syncing_sliders:
+            return
         val = int(round(scale.get_value()))
         self.bri_pct.set_text(f"{val}%")
         if self._bri_timer:
@@ -640,14 +723,15 @@ class ControlCenter(Gtk.Window):
 
 
 def main():
-    PID_FILE.write_text(str(os.getpid()))
-    win = ControlCenter()
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (win.quit_app(), False)[1])
-    win.show_all()
     try:
+        win = ControlCenter()
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR1, win.toggle)
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (win.quit_app(), False)[1])
+        if not _DAEMON_ONLY:
+            win.show_panel()
         Gtk.main()
     finally:
-        PID_FILE.unlink(missing_ok=True)
+        _remove_pid_file()
 
 
 if __name__ == "__main__":
