@@ -420,35 +420,37 @@ if not args.no_reload:
             subprocess.run(command, check=True, timeout=5)
         except subprocess.SubprocessError as error:
             print('Reload failed for', process, error)
-    if shutil.which('systemctl') and subprocess.call(
-            ['systemctl', '--user', 'is-active', '--quiet', 'swayosd-server.service'],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL) == 0:
-        try:
-            subprocess.run(
-                ['systemctl', '--user', 'restart', 'swayosd-server.service'],
-                check=True, timeout=5)
-        except subprocess.SubprocessError as error:
-            print('Reload failed for swayosd-server', error)
-    elif shutil.which('swayosd-server') and subprocess.call(
-            ['pgrep', '-u', str(os.getuid()), '-x', 'swayosd-server'],
-            stdout=subprocess.DEVNULL) == 0:
-        try:
-            subprocess.run(
-                ['pkill', '-u', str(os.getuid()), '-x', 'swayosd-server'],
-                check=False, timeout=5)
-            for _ in range(20):
-                if subprocess.call(
-                        ['pgrep', '-u', str(os.getuid()), '-x', 'swayosd-server'],
-                        stdout=subprocess.DEVNULL) != 0:
-                    break
-                time.sleep(0.05)
-            subprocess.Popen(
-                ['swayosd-server'],
-                stdin=subprocess.DEVNULL,
+    for unit, process in [('swayosd-server.service', 'swayosd-server'),
+                          ('hyprpaper.service', 'hyprpaper')]:
+        if shutil.which('systemctl') and subprocess.call(
+                ['systemctl', '--user', 'is-active', '--quiet', unit],
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
-            print('Reload failed for swayosd-server', error)
+                stderr=subprocess.DEVNULL) == 0:
+            try:
+                subprocess.run(
+                    ['systemctl', '--user', 'restart', unit],
+                    check=True, timeout=5)
+            except subprocess.SubprocessError as error:
+                print('Reload failed for', process, error)
+        elif shutil.which(process) and subprocess.call(
+                ['pgrep', '-u', str(os.getuid()), '-x', process],
+                stdout=subprocess.DEVNULL) == 0:
+            try:
+                subprocess.run(
+                    ['pkill', '-u', str(os.getuid()), '-x', process],
+                    check=False, timeout=5)
+                for _ in range(20):
+                    if subprocess.call(
+                            ['pgrep', '-u', str(os.getuid()), '-x', process],
+                            stdout=subprocess.DEVNULL) != 0:
+                        break
+                    time.sleep(0.05)
+                subprocess.Popen(
+                    [process],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+            except (OSError, subprocess.SubprocessError) as error:
+                print('Reload failed for', process, error)

@@ -44,6 +44,7 @@ Paths in the middle column are relative to `~/dotfiles/.config/`.
 | `notifications.css` | `swaync/style.css` | `swaync-client -rs` |
 | `kitty.conf` | `kitty/kitty.conf` | Kitty receives SIGUSR1 |
 | `lock.conf` | `hypr/hyprlock.conf` | Next lock screen |
+| `wallpaper` | `hypr/hyprpaper.conf`, `hypr/hyprlock.conf` | `hyprpaper` restarts / next lock screen |
 
 Waybar and Wofi use GTK named colors such as `@rice_accent`. SwayNC imports
 `/etc/xdg/swaync/style.css` first, then overrides its GTK 4 CSS variables.
