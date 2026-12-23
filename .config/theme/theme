@@ -175,6 +175,7 @@ def generate_palette_files(out: Path, name: str, p: dict):
         background='base', foreground='fg', cursor='accent',
         cursor_text_color='base', selection_foreground='base',
         selection_background='accent', url_color='cyan',
+        mark1_foreground='cyan', mark1_background='base',
         active_border_color='accent', inactive_border_color='edge',
         bell_border_color='yellow',
         active_tab_background='accent', active_tab_foreground='base',
