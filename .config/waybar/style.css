@@ -1,7 +1,7 @@
 @import url("../theme/active/colors.css");
 
 * {
-    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", "Symbols Nerd Font", sans-serif;
     font-size: 13px;
     font-weight: 600;
     border: none;
@@ -19,21 +19,9 @@ window#waybar {
 .modules-right {
     background: @rice_bg_glass;
     border: 1.5px solid @rice_border_glass;
-    border-radius: 14px;
-    padding: 3px 7px;
+    border-radius: 15px;
+    padding: 3px 8px;
     box-shadow: inset 0 1px 0 @rice_sheen;
-}
-
-#custom-launcher {
-    color: @rice_accent;
-    font-size: 16px;
-    padding: 0 10px 0 8px;
-    border-radius: 10px;
-    transition: background-color 120ms ease, color 120ms ease;
-}
-#custom-launcher:hover {
-    background: @rice_accent_glass;
-    color: @rice_accent2;
 }
 
 #workspaces {
@@ -54,7 +42,7 @@ window#waybar {
 #workspaces button.active {
     background: linear-gradient(135deg, @rice_accent, @rice_accent2);
     color: @rice_deep;
-    padding: 2px 15px;
+    padding: 2px 16px;
     font-weight: 800;
 }
 #workspaces button.urgent {
@@ -75,7 +63,7 @@ window#waybar.empty #window {
     color: @rice_accent2;
     background: @rice_surface_glass;
     padding: 2px 12px;
-    margin: 2px 4px 2px 2px;
+    margin: 2px 6px 2px 2px;
     border-radius: 10px;
 }
 #mpris.paused {
@@ -85,6 +73,7 @@ window#waybar.empty #window {
 #clock {
     color: @rice_fg;
     font-weight: 700;
+    letter-spacing: 0.2px;
     padding: 2px 12px;
     border-radius: 10px;
     transition: background-color 120ms ease, color 120ms ease;
@@ -94,45 +83,27 @@ window#waybar.empty #window {
     color: @rice_accent;
 }
 
-#hardware {
-    background: @rice_surface_glass;
-    border-radius: 10px;
-    margin: 2px 2px;
-    padding: 0 4px;
-}
-#cpu { color: @rice_cyan; padding: 0 6px; }
-#memory { color: @rice_green; padding: 0 6px; }
-#temperature { color: @rice_yellow; padding: 0 6px; }
-#temperature.critical { color: @rice_red; }
-
+#custom-ime,
 #pulseaudio,
 #network,
 #bluetooth,
-#custom-ime,
 #battery,
+#tray,
 #custom-control-center,
 #custom-notifications,
-#custom-power,
-#tray {
+#custom-power {
     padding: 2px 9px;
     margin: 2px 1px;
     border-radius: 9px;
     transition: background-color 120ms ease, color 120ms ease;
 }
 
-#pulseaudio { color: @rice_blue; }
-#pulseaudio.muted { color: @rice_muted; }
-#network { color: @rice_cyan; }
-#network.disconnected { color: @rice_muted; }
-#bluetooth { color: @rice_accent2; }
-#bluetooth.disabled, #bluetooth.off { color: @rice_muted; }
-
 #custom-ime {
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.7px;
     padding: 2px 8px;
-    margin: 3px 2px;
+    margin: 3px 4px 3px 2px;
     border-radius: 7px;
     background: @rice_surface_glass;
     color: @rice_fg;
@@ -144,6 +115,13 @@ window#waybar.empty #window {
     border-color: @rice_accent;
 }
 
+#pulseaudio { color: @rice_fg; }
+#pulseaudio.muted { color: @rice_muted; }
+#network { color: @rice_cyan; padding: 2px 8px; }
+#network.disconnected { color: @rice_red; }
+#bluetooth { color: @rice_accent2; padding: 2px 8px; }
+#bluetooth.disabled, #bluetooth.off { color: @rice_muted; opacity: 0.6; }
+
 #battery { color: @rice_fg; }
 #battery.charging, #battery.plugged { color: @rice_green; }
 #battery.warning { color: @rice_yellow; }
@@ -151,17 +129,19 @@ window#waybar.empty #window {
 
 #custom-control-center {
     color: @rice_accent;
+    font-family: "0xProto Nerd Font Propo", "JetBrainsMono Nerd Font", "Hack Nerd Font", sans-serif;
     font-size: 14px;
     padding: 2px 10px;
 }
 
 #custom-notifications {
+    font-family: "0xProto Nerd Font Propo", "JetBrainsMono Nerd Font", "Hack Nerd Font", sans-serif;
     color: @rice_fg;
+    font-size: 14px;
     padding: 2px 10px;
 }
 #custom-notifications.notification {
     color: @rice_accent;
-    background: @rice_accent_glass;
 }
 #custom-notifications.dnd,
 #custom-notifications.inhibited,
@@ -171,14 +151,16 @@ window#waybar.empty #window {
 }
 
 #custom-power {
+    font-family: "0xProto Nerd Font Propo", "JetBrainsMono Nerd Font", "Hack Nerd Font", sans-serif;
     color: @rice_red;
-    padding: 2px 10px 2px 9px;
+    font-size: 14px;
+    padding: 2px 10px;
 }
 
+#custom-ime:hover,
 #pulseaudio:hover,
 #network:hover,
 #bluetooth:hover,
-#custom-ime:hover,
 #battery:hover,
 #custom-control-center:hover,
 #custom-notifications:hover {

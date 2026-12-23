@@ -3,11 +3,10 @@
     "position": "top",
     "height": 38,
     "margin-top": 8,
-    "margin-left": 12,
-    "margin-right": 12,
-    "spacing": 8,
+    "margin-left": 14,
+    "margin-right": 14,
+    "spacing": 10,
     "modules-left": [
-        "custom/launcher",
         "hyprland/workspaces",
         "hyprland/window"
     ],
@@ -16,23 +15,16 @@
         "clock"
     ],
     "modules-right": [
-        "group/hardware",
+        "custom/ime",
         "pulseaudio",
         "network",
         "bluetooth",
-        "custom/ime",
         "battery",
         "tray",
         "custom/control-center",
         "custom/notifications",
         "custom/power"
     ],
-    "custom/launcher": {
-        "format": "󰣇",
-        "tooltip-format": "Applications (Super+Space) · Right-click: System Settings",
-        "on-click": "pkill -x wofi || wofi --show drun",
-        "on-click-right": "$HOME/.config/rice-apps/settings.py"
-    },
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
@@ -45,29 +37,20 @@
     },
     "hyprland/window": {
         "format": "{title}",
-        "max-length": 36,
+        "max-length": 34,
         "separate-outputs": true,
         "rewrite": {
-            "(.*) — Mozilla Firefox": "󰈹 $1",
-            "(.*) - Google Chrome": " $1",
-            "(.*) - Obsidian(.*)": "󰠮 $1",
+            "(.*) — Mozilla Firefox": "$1",
+            "(.*) - Google Chrome": "$1",
+            "(.*) - Obsidian(.*)": "$1",
             "^$": ""
         }
     },
     "mpris": {
-        "format": "{player_icon} {dynamic}",
-        "format-paused": "{status_icon} <i>{dynamic}</i>",
+        "format": "  {dynamic}",
+        "format-paused": "  <i>{dynamic}</i>",
         "dynamic-order": ["title", "artist"],
-        "dynamic-len": 28,
-        "player-icons": {
-            "default": "",
-            "spotify": "",
-            "chromium": "",
-            "firefox": "󰈹"
-        },
-        "status-icons": {
-            "paused": ""
-        },
+        "dynamic-len": 26,
         "on-click": "playerctl play-pause",
         "on-click-right": "playerctl next",
         "on-scroll-up": "playerctl next",
@@ -75,8 +58,8 @@
         "tooltip-format": "{player} · {title} — {artist}\nClick: play/pause · Right-click: next"
     },
     "clock": {
-        "format": " {:%a %b %d  %H:%M}",
-        "format-alt": " {:%Y-%m-%d  %H:%M:%S}",
+        "format": "{:%a %b %d   %H:%M}",
+        "format-alt": "{:%Y-%m-%d   %H:%M:%S}",
         "tooltip-format": "<tt><small>{calendar}</small></tt>",
         "calendar": {
             "mode": "month",
@@ -89,66 +72,7 @@
                 "weekdays": "<b>{}</b>",
                 "today": "<b><u>{}</u></b>"
             }
-        },
-        "on-click-right": "$HOME/.config/hypr/scripts/dashboard.sh"
-    },
-    "group/hardware": {
-        "orientation": "horizontal",
-        "modules": ["cpu", "memory", "temperature"]
-    },
-    "cpu": {
-        "interval": 2,
-        "format": " {usage}%",
-        "tooltip-format": "CPU: {usage}% @ {avg_frequency} GHz\nLoad: {load}",
-        "on-click": "kitty --class rice-float -e btop"
-    },
-    "memory": {
-        "interval": 3,
-        "format": " {percentage}%",
-        "tooltip-format": "RAM: {used:0.1f} / {total:0.1f} GiB ({percentage}%)\nSwap: {swapUsed:0.1f} / {swapTotal:0.1f} GiB",
-        "on-click": "kitty --class rice-float -e btop"
-    },
-    "temperature": {
-        "interval": 3,
-        "critical-threshold": 82,
-        "format": " {temperatureC}°",
-        "format-critical": " {temperatureC}°",
-        "tooltip-format": "Package temp: {temperatureC}°C"
-    },
-    "pulseaudio": {
-        "format": "{icon} {volume}%",
-        "format-bluetooth": " {volume}%",
-        "format-muted": " Muted",
-        "format-icons": {
-            "headphone": "",
-            "hands-free": "",
-            "headset": "",
-            "default": ["", "", ""]
-        },
-        "scroll-step": 5,
-        "on-click": "pavucontrol",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "tooltip-format": "{desc}\nVolume: {volume}% · Click: pavucontrol · Right-click: mute"
-    },
-    "network": {
-        "format-wifi": " {essid}",
-        "format-ethernet": "󰈀 Eth",
-        "format-disconnected": "󰤭 Offline",
-        "max-length": 14,
-        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}/{cidr}\n↓ {bandwidthDownBits}  ↑ {bandwidthUpBits}",
-        "tooltip-format-ethernet": "{ifname}: {ipaddr}/{cidr}\n↓ {bandwidthDownBits}  ↑ {bandwidthUpBits}",
-        "tooltip-format-disconnected": "Disconnected",
-        "on-click": "nm-connection-editor"
-    },
-    "bluetooth": {
-        "format": "",
-        "format-disabled": "󰂲",
-        "format-off": "󰂲",
-        "format-connected": " {num_connections}",
-        "tooltip-format": "{controller_alias}\n{status} · Click to manage",
-        "tooltip-format-connected": "{controller_alias}\nConnected:\n{device_enumerate}",
-        "tooltip-format-enumerate-connected": "{device_alias} ({device_battery_percentage}%)",
-        "on-click": "blueman-manager"
+        }
     },
     "custom/ime": {
         "exec": "$HOME/.config/hypr/scripts/ime.sh status",
@@ -156,7 +80,42 @@
         "interval": 1,
         "signal": 10,
         "on-click": "$HOME/.config/hypr/scripts/ime.sh toggle",
-        "on-click-right": "fcitx5-configtool"
+        "on-click-right": "$HOME/.config/rice-apps/settings.py --page input"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-bluetooth": " {volume}%",
+        "format-muted": "",
+        "format-icons": {
+            "headphone": "",
+            "headset": "",
+            "default": ["", "", ""]
+        },
+        "scroll-step": 5,
+        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "tooltip-format": "{desc} · {volume}%\nScroll: volume · Right-click: mute"
+    },
+    "network": {
+        "format-wifi": "",
+        "format-ethernet": "",
+        "format-disconnected": "",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}",
+        "tooltip-format-ethernet": "Ethernet · {ipaddr}",
+        "tooltip-format-disconnected": "Offline",
+        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click-right": "$HOME/.config/rice-apps/settings.py --page network"
+    },
+    "bluetooth": {
+        "format": "",
+        "format-disabled": "",
+        "format-off": "",
+        "format-connected": " {num_connections}",
+        "tooltip-format": "Bluetooth: {status}",
+        "tooltip-format-connected": "Bluetooth:\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias} ({device_battery_percentage}%)",
+        "on-click": "$HOME/.config/rice-apps/control-center.py",
+        "on-click-right": "$HOME/.config/rice-apps/settings.py --page bluetooth"
     },
     "battery": {
         "bat": "BAT0",
@@ -170,16 +129,16 @@
         "format-charging": " {capacity}%",
         "format-plugged": " {capacity}%",
         "format-icons": ["", "", "", "", ""],
-        "tooltip-format": "{timeTo}\nDraw: {power:.1f}W · Cycles: {cycles}"
+        "tooltip-format": "{timeTo} · {power:.1f}W",
+        "on-click": "$HOME/.config/rice-apps/settings.py --page power"
     },
     "tray": {
-        "icon-size": 16,
-        "spacing": 8,
-        "ignore-list": ["fcitx", "fcitx5", "blueman", "blueman-applet", "nm-applet"]
+        "icon-size": 15,
+        "spacing": 8
     },
     "custom/control-center": {
         "format": "",
-        "tooltip-format": "Control Center · Right-click: System Settings",
+        "tooltip-format": "Control Center (Super+Shift+N) · Right-click: Settings",
         "on-click": "$HOME/.config/rice-apps/control-center.py",
         "on-click-right": "$HOME/.config/rice-apps/settings.py"
     },
@@ -187,18 +146,19 @@
         "exec": "swaync-client -swb",
         "return-type": "json",
         "restart-interval": 3,
-        "format": "{icon} {}",
+        "format": "{icon}",
         "format-icons": {
             "default": "",
             "none": "",
-            "notification": "",
+            "notification": "<sup>•</sup>",
             "dnd-none": "",
-            "dnd-notification": "",
+            "dnd-notification": "<sup>•</sup>",
             "inhibited-none": "",
-            "inhibited-notification": "",
+            "inhibited-notification": "<sup>•</sup>",
             "dnd-inhibited-none": "",
-            "dnd-inhibited-notification": ""
+            "dnd-inhibited-notification": "<sup>•</sup>"
         },
+        "tooltip": true,
         "on-click": "swaync-client -t",
         "on-click-right": "swaync-client -d",
         "exec-on-event": false
@@ -206,7 +166,7 @@
     "custom/power": {
         "format": "",
         "tooltip": true,
-        "tooltip-format": "Power menu (Super+Escape)",
+        "tooltip-format": "Power Menu (Super+Escape)",
         "on-click": "$HOME/.config/wlogout/toggle.sh"
     }
 }

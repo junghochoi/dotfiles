@@ -1,7 +1,7 @@
 hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE")
     hl.exec_cmd("if command -v hyprpolkitagent >/dev/null; then systemctl --user start hyprpolkitagent.service 2>/dev/null || (pgrep -f hyprpolkitagent >/dev/null || exec /usr/lib/hyprpolkitagent); elif [ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]; then pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1; fi")
-    hl.exec_cmd("pgrep -x fcitx5 >/dev/null || fcitx5 -d")
+    hl.exec_cmd("pgrep -x fcitx5 >/dev/null || fcitx5 -d --disable notificationitem")
     hl.exec_cmd("if command -v swaync >/dev/null && ! pgrep -x swaync >/dev/null; then exec swaync; fi")
     hl.exec_cmd("if command -v swayosd-server >/dev/null; then systemctl --user start swayosd-server.service 2>/dev/null || (pgrep -x swayosd-server >/dev/null || exec swayosd-server </dev/null >/dev/null 2>&1); fi")
     hl.exec_cmd("if command -v hyprpaper >/dev/null; then systemctl --user start hyprpaper.service 2>/dev/null || (pgrep -x hyprpaper >/dev/null || exec hyprpaper </dev/null >/dev/null 2>&1); fi")

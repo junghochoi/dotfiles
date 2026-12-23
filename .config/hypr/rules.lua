@@ -113,13 +113,6 @@ hl.layer_rule({
     animation = "fade",
 })
 hl.layer_rule({
-    name = "eww-frosted",
-    match = { namespace = "^gtk-layer-shell$" },
-    blur = true,
-    ignore_alpha = 0.2,
-    animation = "fade",
-})
-hl.layer_rule({
     name = "rice-control-center-frosted",
     match = { namespace = "^rice-control-center$" },
     blur = true,

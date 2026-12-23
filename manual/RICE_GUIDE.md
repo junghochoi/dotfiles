@@ -13,7 +13,7 @@ sudo pacman -S --needed \
   xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
   waybar wofi swaync swayosd \
   grim slurp satty wl-clipboard cliphist \
-  network-manager-applet blueman pavucontrol udiskie power-profiles-daemon \
+  blueman pavucontrol udiskie \
   kanshi brightnessctl playerctl \
   kitty zsh starship fastfetch btop yazi eza bat zoxide fzf tmux neovim \
   fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool \
@@ -23,7 +23,7 @@ sudo pacman -S --needed \
 
 # 2. AUR packages
 yay -S --needed \
-  wlogout waypaper matugen-bin eww \
+  wlogout waypaper matugen-bin \
   bibata-cursor-theme catppuccin-gtk-theme-mocha catppuccin-gtk-theme-latte \
   sddm-theme-sugar-candy-git
 
@@ -46,10 +46,9 @@ If `stow` warns about an existing file in `~/.config/` (for example `~/.config/s
 | `Super + T` / `A` / `B` | Launch or focus Kitty / Chrome / Obsidian |
 | `Super + E` | Dolphin graphical file manager |
 | `Super + Y` | Floating Yazi terminal file manager |
-| `Super + N` | Toggle SwayNC Notification Center |
-| `Super + Shift + N` | Toggle macOS-style Control Center popover (Wi-Fi, BT, Night Light, Focus, Dark/Light, Brightness & Sound sliders, Media, Quick Dock) |
-| `Super + ,` | Open System Settings GUI hub (Appearance, Network, Bluetooth, Sound, Displays, Keyboard/IME, Power, System) |
-| `Super + D` | Toggle Desktop Dashboard (Eww widget, or floating Fastfetch + Btop fallback) |
+| `Super + N` | Toggle SwayNC Notification Center (notifications + DND only) |
+| `Super + Shift + N` | Toggle instant macOS-style Control Center popover (Wi-Fi, BT, Night Light, Focus, Dark/Light, Brightness & Sound sliders, Media, Settings link) |
+| `Super + ,` | Open instant System Settings GUI (native Wi-Fi/BT connect, live palette cards, Sound, Displays, EN/KO, Battery, System) |
 | `Super + Escape` | Toggle Wlogout power menu (Arrow/Tab + Enter, Esc cancels) |
 | `Super + Shift + X` | Lock screen immediately (`hyprlock`) |
 | `Print` or `Super + Shift + P` | Region screenshot + Satty annotation (saves to `~/Pictures/Screenshots` and copies) |
@@ -73,15 +72,12 @@ Laptop lid behavior: closing the lid while connected to `DP-3` disables `eDP-1` 
 
 | Module | Left-click | Right-click | Scroll |
 | --- | --- | --- | --- |
-| Arch icon (`󰣇`) | Wofi app launcher | System Settings GUI | — |
 | Workspaces | Switch workspace | — | Previous / next workspace |
 | Media (`mpris`) | Play / pause | Next track | Next / previous track |
-| Clock | Toggle short/full date format | Desktop dashboard | Scroll calendar months (in tooltip) |
-| CPU / RAM | Open floating `btop` | — | — |
-| Volume | Open `pavucontrol` | Mute toggle | Volume up / down |
-| Wi-Fi | Open `nm-connection-editor` | — | — |
-| Bluetooth | Open `blueman-manager` | — | — |
-| IME (`EN` / `KO`) | Switch EN / KO (`fcitx5`) | Open `fcitx5-configtool` | — |
+| Clock | Toggle short/full date format | — | Scroll calendar months (in tooltip) |
+| IME (`EN` / `KO`) | Switch EN / KO (`fcitx5`) | Open Keyboard & IME Settings | — |
+| Volume / Wi-Fi / BT | Open Control Center | Mute (Vol) / Network or BT Settings | Volume up / down (Vol) |
+| Battery | Open Power & Battery Settings | — | — |
 | Control Center (``) | Open macOS Control Center popover | Open System Settings GUI | — |
 | Bell (``) | Open SwayNC Notifications | Toggle Do Not Disturb | — |
 | Power (``) | Open Wlogout power menu | — | — |

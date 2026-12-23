@@ -7,7 +7,7 @@ OFFICIAL_PKGS=(
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     waybar wofi swaync swayosd
     grim slurp satty wl-clipboard cliphist
-    network-manager-applet blueman pavucontrol udiskie power-profiles-daemon
+    blueman pavucontrol udiskie
     kanshi brightnessctl playerctl
     kitty zsh starship fastfetch btop yazi eza bat zoxide fzf tmux neovim
     fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool
@@ -21,7 +21,6 @@ AUR_PKGS=(
     wlogout
     waypaper
     matugen-bin
-    eww
     bibata-cursor-theme
     catppuccin-gtk-theme-mocha
     catppuccin-gtk-theme-latte
@@ -36,7 +35,7 @@ echo "yay -S --needed ${AUR_PKGS[*]}"
 echo ""
 echo "=== 3. Enable services & stow ==="
 cat <<'EOF'
-sudo systemctl enable --now NetworkManager bluetooth power-profiles-daemon swayosd-libinput-backend.service
+sudo systemctl enable --now NetworkManager bluetooth swayosd-libinput-backend.service
 cd ~/dotfiles && stow --restow .
 systemctl --user daemon-reload
 systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
