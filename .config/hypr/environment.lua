@@ -2,7 +2,6 @@ local c = dofile(os.getenv("HOME") .. "/.config/theme/active/colors.lua")
 
 hl.env("GDK_SCALE", "1")
 hl.env("GDK_BACKEND", "wayland,x11,*")
-hl.env("GTK_IM_MODULE", "fcitx")
 hl.env("QT_IM_MODULE", "wayland;fcitx")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
