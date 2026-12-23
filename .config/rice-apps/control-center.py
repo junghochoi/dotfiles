@@ -1,53 +1,60 @@
 #!/usr/bin/python3
-"""macOS-style frosted glass Control Center popover for Hyprland.
-
-The process stays resident with the window prebuilt. Running this script again
-signals the resident instance to show or hide the panel. `--daemon` starts it
-hidden.
-"""
+"""Keep GTK loaded and create a new layer surface for each open."""
+import fcntl
 import os
 import signal
+import socket
 import sys
 
-PID_PATH = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "rice-control-center.pid")
-_DAEMON_ONLY = "--daemon" in sys.argv[1:]
-
-
-def _resident_pid():
+# Handle repeat clicks before importing GTK. The lock also protects cleanup
+# of a stale socket after an unclean shutdown.
+daemon = "--daemon" in sys.argv
+standalone = "--standalone" in sys.argv
+runtime = os.environ.get("XDG_RUNTIME_DIR")
+server = None
+if runtime and not standalone:
+    address = os.path.join(runtime, "rice-control-center.sock")
+    lock = open(address + ".lock", "a")
     try:
-        with open(PID_PATH) as fh:
-            pid = int(fh.read().strip())
-        with open(f"/proc/{pid}/cmdline", "rb") as fh:
-            cmdline = fh.read()
-    except (OSError, ValueError):
-        return None
-    if pid == os.getpid() or b"control-center.py" not in cmdline:
-        return None
-    return pid
-
-
-def _remove_pid_file():
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        if daemon:
+            raise SystemExit(0)
+        import time
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(2)
+            for attempt in range(50):
+                try:
+                    client.connect(address)
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    time.sleep(0.01)
+            else:
+                raise SystemExit("Control Center unavailable. Try --standalone")
+            try:
+                reply = client.recv(128)
+            except TimeoutError:
+                raise SystemExit("Control Center timed out. Try --standalone")
+            if reply not in (b"opened", b"closed"):
+                raise SystemExit("Control Center toggle failed. Try --standalone")
+            if sys.stderr.isatty():
+                print(reply.decode(), file=sys.stderr)
+            raise SystemExit(0)
+    server = socket.socket(socket.AF_UNIX)
     try:
-        with open(PID_PATH) as fh:
-            if int(fh.read().strip()) == os.getpid():
-                os.unlink(PID_PATH)
-    except (OSError, ValueError):
-        pass
+        if os.path.exists(address):
+            os.unlink(address)
+        server.bind(address)
+        server.listen(8)
+        server.setblocking(False)
+    except OSError as error:
+        print(f"Control Center running without IPC: {error}", file=sys.stderr)
+        server.close()
+        server = None
+        lock.close()
 
-
-_pid = _resident_pid()
-if _pid:
-    if _DAEMON_ONLY:
-        raise SystemExit(0)
-    try:
-        os.kill(_pid, signal.SIGUSR1)
-        raise SystemExit(0)
-    except OSError:
-        pass
-
-signal.signal(signal.SIGUSR1, signal.SIG_IGN)
-with open(PID_PATH, "w") as fh:
-    fh.write(f"{os.getpid()}\n")
+if daemon and server is None:
+    raise SystemExit(1)
 
 import concurrent.futures
 import json
@@ -69,7 +76,6 @@ except Exception as err:
          f"Install python-gobject: sudo pacman -S python-gobject gtk-layer-shell ({err})"],
         check=False,
     )
-    _remove_pid_file()
     raise SystemExit(1)
 
 HAS_LAYER_SHELL = False
@@ -243,6 +249,9 @@ window {
 """
 
 
+pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+
+
 class ControlCenter(Gtk.Window):
     def __init__(self):
         GLib.set_prgname("rice-control-center")
@@ -272,7 +281,7 @@ class ControlCenter(Gtk.Window):
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
-        self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+        self._pool = pool
         self._bt_adapter = None
         self._wifi_on = False
         self._bt_on = False
@@ -280,15 +289,15 @@ class ControlCenter(Gtk.Window):
         self._vol_timer = None
         self._syncing_sliders = False
         self._closed = False
-        self._suppress_focus_until = 0.0
-        self._focus_hidden_at = float("-inf")
-        self._css_stamp = self._theme_stamp()
+        self._suppress_focus_until = time.monotonic() + 0.5
 
         self._build_ui()
         self.connect("key-press-event", self._on_key)
         self.connect("focus-out-event", self._on_focus_out)
-        self.connect("delete-event", lambda *_: (self.hide_panel(), True)[1])
         self.connect("destroy", lambda *_: self.quit_app())
+
+        # Populate live states asynchronously AFTER first frame renders
+        GLib.idle_add(self._start_async_refresh)
 
     def load_css(self):
         colors_path = Path.home() / ".config/theme/active/colors.css"
@@ -299,44 +308,11 @@ class ControlCenter(Gtk.Window):
         if self._closed:
             return
         self._closed = True
-        _remove_pid_file()
-        self._pool.shutdown(wait=False)
-        if Gtk.main_level() > 0:
+        Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.css_provider)
+        if not self.in_destruction():
+            self.destroy()
+        if server is None and Gtk.main_level() > 0:
             Gtk.main_quit()
-
-    def _theme_stamp(self):
-        try:
-            st = (Path.home() / ".config/theme/active/colors.css").stat()
-            return (st.st_ino, st.st_mtime_ns)
-        except OSError:
-            return None
-
-    def show_panel(self):
-        stamp = self._theme_stamp()
-        if stamp != self._css_stamp:
-            self._css_stamp = stamp
-            self._after_theme()
-        self._refresh_nl()
-        bri = si.get_brightness()
-        if bri is not None and hasattr(self, "bri_scale"):
-            self._syncing_sliders = True
-            self.bri_scale.set_value(bri)
-            self.bri_pct.set_text(f"{bri}%")
-            self._syncing_sliders = False
-        self._suppress_focus_until = time.monotonic() + 0.5
-        self.show()
-        GLib.idle_add(self._start_async_refresh)
-
-    def hide_panel(self):
-        if self.get_visible():
-            self.hide()
-
-    def toggle(self):
-        if self.get_visible():
-            self.hide_panel()
-        elif time.monotonic() - self._focus_hidden_at > 0.3:
-            self.show_panel()
-        return True
 
     def _on_focus_out(self, _w, _ev):
         if time.monotonic() < self._suppress_focus_until:
@@ -345,15 +321,13 @@ class ControlCenter(Gtk.Window):
         return False
 
     def _check_unfocused(self):
-        if (self.get_visible() and time.monotonic() >= self._suppress_focus_until
-                and not self.has_toplevel_focus()):
-            self._focus_hidden_at = time.monotonic()
-            self.hide_panel()
+        if time.monotonic() >= self._suppress_focus_until and not self.has_toplevel_focus():
+            self.quit_app()
         return False
 
     def _on_key(self, _w, ev):
         if ev.keyval == Gdk.KEY_Escape:
-            self.hide_panel()
+            self.quit_app()
             return True
         return False
 
@@ -400,7 +374,7 @@ class ControlCenter(Gtk.Window):
 
     def _open_settings(self, page="appearance"):
         si.spawn([str(Path.home() / ".config/rice-apps/settings.py"), "--page", page])
-        self.hide_panel()
+        self.quit_app()
 
     def _build_ui(self):
         shell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
@@ -570,14 +544,15 @@ class ControlCenter(Gtk.Window):
             b = Gtk.Button(label=glyph)
             b.get_style_context().add_class("cc-icon-btn")
             b.set_tooltip_text(tip)
-            b.connect("clicked", lambda _w, c=cmd: (si.spawn(c), self.hide_panel()))
+            b.connect("clicked", lambda _w, c=cmd: (si.spawn(c), self.quit_app()))
             footer.pack_end(b, False, False, 0)
         shell.pack_start(footer, False, False, 0)
 
-        shell.show_all()
         self.add(shell)
 
     def _start_async_refresh(self):
+        if self._closed:
+            return False
         # Fast D-Bus calls (~2ms) + parallel wpctl/swaync/playerctl probes
         self._pool.submit(self._fetch_wifi_bt)
         self._pool.submit(self._fetch_vol_dnd_media)
@@ -692,8 +667,6 @@ class ControlCenter(Gtk.Window):
         return False
 
     def _on_brightness(self, scale):
-        if self._syncing_sliders:
-            return
         val = int(round(scale.get_value()))
         self.bri_pct.set_text(f"{val}%")
         if self._bri_timer:
@@ -722,16 +695,44 @@ class ControlCenter(Gtk.Window):
         ))
 
 
-def main():
+window = None
+
+
+def toggle():
+    global window
+    if window is not None and not window._closed:
+        window.quit_app()
+        window = None
+        return b"closed"
+    window = ControlCenter()
+    window.show_all()
+    return b"opened"
+
+
+def on_click(*_):
+    import traceback
     try:
-        win = ControlCenter()
-        GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR1, win.toggle)
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (win.quit_app(), False)[1])
-        if not _DAEMON_ONLY:
-            win.show_panel()
+        peer, _ = server.accept()
+        with peer:
+            os.write(peer.fileno(), toggle())
+    except Exception:
+        traceback.print_exc()
+    return True
+
+
+def main():
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, Gtk.main_quit)
+    if server is not None:
+        GLib.io_add_watch(server.fileno(), GLib.PRIORITY_DEFAULT, GLib.IO_IN, on_click)
+    if not daemon:
+        toggle()
+    try:
         Gtk.main()
     finally:
-        _remove_pid_file()
+        if server is not None:
+            server.close()
+            os.unlink(address)
+        pool.shutdown(wait=False)
 
 
 if __name__ == "__main__":

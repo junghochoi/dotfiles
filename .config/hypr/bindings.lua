@@ -66,7 +66,7 @@ for i = 1, 10 do
     bind("SUPER + CTRL + " .. key, hl.dsp.window.move({ workspace = i }), "Window to workspace " .. i)
 end
 bind("SUPER + S", hl.dsp.workspace.toggle_special("magic"), "Toggle scratchpad")
-bind("SUPER + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }), "Window to scratchpad")
+bind("SUPER + CTRL + S", hl.dsp.window.move({ workspace = "special:magic" }), "Window to scratchpad")
 bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Next workspace")
 bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), "Previous workspace")
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
