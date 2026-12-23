@@ -202,14 +202,19 @@ class SettingsApp(Gtk.Window):
         self._builders = {}
         self.theme_cards = {}
         self._bt_adapter = None
+        self._closed = False
 
         self._build_shell(initial_page)
         self.connect("key-press-event", self._on_key)
         self.connect("destroy", self._on_destroy)
 
     def _on_destroy(self, *_):
+        if self._closed:
+            return
+        self._closed = True
         self._pool.shutdown(wait=False)
-        Gtk.main_quit()
+        if Gtk.main_level() > 0:
+            Gtk.main_quit()
 
     def load_css(self):
         colors_path = Path.home() / ".config/theme/active/colors.css"
@@ -338,6 +343,8 @@ class SettingsApp(Gtk.Window):
         self._pool.submit(_work)
 
     def _after_theme(self):
+        if self._closed:
+            return False
         self.load_css()
         active = (Path.home() / ".config/theme/active").resolve().name
         for pname, btn in self.theme_cards.items():
@@ -456,6 +463,8 @@ class SettingsApp(Gtk.Window):
                 dlg.destroy()
 
         def render_networks(rows):
+            if self._closed:
+                return False
             for ch in net_list.get_children():
                 net_list.remove(ch)
             if not rows:
@@ -478,6 +487,8 @@ class SettingsApp(Gtk.Window):
             return False
 
         def apply_wifi_header(on, active_ssid, ip_short):
+            if self._closed:
+                return False
             syncing_wifi[0] = True
             wifi_sw.set_active(on)
             syncing_wifi[0] = False
@@ -543,6 +554,8 @@ class SettingsApp(Gtk.Window):
         syncing_bt = [False]
 
         def render_devices(powered, adapter, devices):
+            if self._closed:
+                return False
             self._bt_adapter = adapter
             syncing_bt[0] = True
             bt_sw.set_active(powered)
@@ -560,11 +573,15 @@ class SettingsApp(Gtk.Window):
                     bat_s = f" · {dev['battery']}%" if dev["battery"] is not None else ""
                     lbl = Gtk.Label(label=f"{'● ' if dev['connected'] else ''}{dev['name']}{bat_s}", xalign=0)
                     lbl.set_ellipsize(Pango.EllipsizeMode.END)
-                    btn = self._btn(
-                        "Disconnect" if dev["connected"] else "Connect",
-                        lambda p=dev["path"], conn=(not dev["connected"]): si.bt_device_action_async(p, conn, lambda _ok: refresh()),
-                        None if dev["connected"] else "primary",
-                    )
+                    btn = Gtk.Button(label="Disconnect" if dev["connected"] else "Connect")
+                    btn.get_style_context().add_class("action-btn")
+                    if not dev["connected"]:
+                        btn.get_style_context().add_class("primary")
+                    def on_dev_click(w, p=dev["path"], conn=(not dev["connected"])):
+                        w.set_sensitive(False)
+                        w.set_label("Connecting…" if conn else "Disconnecting…")
+                        si.bt_device_action_async(p, conn, lambda _ok: refresh())
+                    btn.connect("clicked", on_dev_click)
                     row.pack_start(lbl, True, True, 0)
                     row.pack_end(btn, False, False, 0)
                     dlist.pack_start(row, False, False, 0)
@@ -615,6 +632,8 @@ class SettingsApp(Gtk.Window):
         def _populate():
             res = {t: si.get_volume_wpctl(t) for t in sliders}
             def _apply():
+                if self._closed:
+                    return False
                 syncing_vol[0] = True
                 for t, (pct, muted) in res.items():
                     s, vl = sliders[t]
@@ -665,6 +684,8 @@ class SettingsApp(Gtk.Window):
             except Exception:
                 mons = []
             def _render():
+                if self._closed:
+                    return False
                 if not mons:
                     mlist.pack_start(Gtk.Label(label="No Hyprland monitors reported.", xalign=0), False, False, 0)
                 for m in mons:
@@ -716,7 +737,7 @@ class SettingsApp(Gtk.Window):
             def _w():
                 im = si.run_out(["fcitx5-remote", "-n"], "keyboard-us", timeout=0.5)
                 txt = "KO (Hangul)" if "hangul" in im else f"EN ({im})"
-                GLib.idle_add(lambda: (im_lbl.set_text(txt), False)[1])
+                GLib.idle_add(lambda: (not self._closed and im_lbl.set_text(txt), False)[1])
             self._pool.submit(_w)
 
         def switch_im():

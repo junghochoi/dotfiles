@@ -13,18 +13,18 @@
 @define-color rice_blue #3a94c5;
 @define-color rice_purple #df69ba;
 @define-color rice_cyan #35a77c;
-@define-color wofi_bg rgba(253, 246, 227, 0.88);
-@define-color wofi_input_bg rgba(239, 235, 212, 0.82);
+@define-color wofi_bg rgba(253, 246, 227, 0.92);
+@define-color wofi_input_bg rgba(239, 235, 212, 0.88);
 @define-color wofi_border rgba(141, 161, 1, 0.70);
 @define-color wofi_input_border rgba(189, 195, 175, 0.65);
 @define-color wofi_divider rgba(189, 195, 175, 0.40);
 @define-color wofi_hover rgba(230, 226, 204, 0.65);
 @define-color wofi_selected rgba(141, 161, 1, 0.22);
 @define-color wofi_focus_ring rgba(141, 161, 1, 0.35);
-@define-color wofi_sheen rgba(92, 106, 114, 0.09);
+@define-color wofi_sheen rgba(255, 255, 255, 0.65);
 
 * {
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", sans-serif;
     font-size: 14px;
     outline-style: none;
 }

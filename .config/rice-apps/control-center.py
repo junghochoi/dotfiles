@@ -233,6 +233,7 @@ class ControlCenter(Gtk.Window):
         self._bri_timer = None
         self._vol_timer = None
         self._syncing_sliders = False
+        self._closed = False
         self._suppress_focus_until = time.monotonic() + 0.5
 
         self._build_ui()
@@ -249,9 +250,13 @@ class ControlCenter(Gtk.Window):
         self.css_provider.load_from_data((colors + "\n" + CSS_TEMPLATE).encode("utf-8"))
 
     def quit_app(self):
+        if self._closed:
+            return
+        self._closed = True
         PID_FILE.unlink(missing_ok=True)
         self._pool.shutdown(wait=False)
-        Gtk.main_quit()
+        if Gtk.main_level() > 0:
+            Gtk.main_quit()
 
     def _on_focus_out(self, _w, _ev):
         if time.monotonic() < self._suppress_focus_until:
@@ -508,6 +513,8 @@ class ControlCenter(Gtk.Window):
         GLib.idle_add(self._apply_wifi_bt, w_on, w_sub, bt_on, adapter, bt_sub)
 
     def _apply_wifi_bt(self, w_on, w_sub, bt_on, adapter, bt_sub):
+        if self._closed:
+            return False
         self._wifi_on = w_on
         self._bt_on = bt_on
         self._bt_adapter = adapter
@@ -524,6 +531,8 @@ class ControlCenter(Gtk.Window):
         GLib.idle_add(self._apply_vol_dnd_media, vol, muted, dnd, media)
 
     def _apply_vol_dnd_media(self, vol, muted, dnd, media):
+        if self._closed:
+            return False
         self._syncing_sliders = True
         self.vol_scale.set_value(vol)
         self.vol_pct.set_text(f"{vol}%")
@@ -567,6 +576,8 @@ class ControlCenter(Gtk.Window):
         ))
 
     def _refresh_nl(self):
+        if self._closed:
+            return False
         on, sub = si.get_nightlight()
         self._set_circle(self.nl_circle, on, "on-warm")
         self.nl_sub.set_text(sub)
@@ -587,6 +598,8 @@ class ControlCenter(Gtk.Window):
         self._pool.submit(_work)
 
     def _after_theme(self):
+        if self._closed:
+            return False
         self.load_css()
         name, is_light = si.get_theme_info()
         self.mode_icon.set_text("" if is_light else "")

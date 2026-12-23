@@ -21,10 +21,10 @@
 @define-color wofi_hover rgba(49, 50, 68, 0.65);
 @define-color wofi_selected rgba(137, 180, 250, 0.22);
 @define-color wofi_focus_ring rgba(137, 180, 250, 0.35);
-@define-color wofi_sheen rgba(205, 214, 244, 0.09);
+@define-color wofi_sheen rgba(255, 255, 255, 0.09);
 
 * {
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", sans-serif;
     font-size: 14px;
     outline-style: none;
 }

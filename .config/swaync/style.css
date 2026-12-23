@@ -12,7 +12,7 @@
 
 .control-center,
 .notification-row {
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", sans-serif;
     font-size: 13px;
     color: var(--text-color);
 }
@@ -20,7 +20,7 @@
 .control-center {
     background: var(--cc-bg);
     border: 2px solid var(--noti-border-color);
-    border-radius: 16px;
+    border-radius: 18px;
     padding: 10px;
     box-shadow: inset 0 1px 0 var(--rice-sheen);
 }
@@ -47,69 +47,11 @@
     color: var(--noti-bg-darker);
 }
 
-.widget-buttons-grid {
-    margin: 4px 6px 10px 6px;
-    padding: 8px;
-    border-radius: 14px;
-    background: rgba(var(--noti-bg), 0.72);
-    border: 1px solid var(--noti-border-color);
-}
-.widget-buttons-grid > flowbox > flowboxchild > button {
-    min-width: 72px;
-    min-height: 46px;
-    margin: 4px;
-    border-radius: 11px;
-    background: var(--noti-bg-darker);
-    color: var(--text-color);
-    font-size: 18px;
-    border: 1px solid transparent;
-    transition: all 120ms ease;
-}
-.widget-buttons-grid > flowbox > flowboxchild > button:hover {
-    background: var(--rice-accent);
-    color: var(--noti-bg-darker);
-    border-color: var(--rice-accent2);
-}
-
-.widget-volume,
-.widget-backlight {
-    margin: 4px 6px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: rgba(var(--noti-bg), 0.72);
-    border: 1px solid var(--noti-border-color);
-}
-.widget-volume label,
-.widget-backlight label {
-    font-size: 16px;
-    color: var(--rice-accent);
-    margin-right: 10px;
-}
-.widget-volume scale trough,
-.widget-backlight scale trough {
-    min-height: 7px;
-    border-radius: 999px;
-    background: var(--noti-bg-darker);
-}
-.widget-volume scale highlight,
-.widget-backlight scale highlight {
-    min-height: 7px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--rice-accent), var(--rice-accent2));
-}
-.widget-volume scale slider,
-.widget-backlight scale slider {
-    min-width: 14px;
-    min-height: 14px;
-    border-radius: 999px;
-    background: var(--text-color);
-}
-
 .widget-dnd {
-    margin: 6px 8px;
+    margin: 4px 8px 8px 8px;
     padding: 8px 12px;
     border-radius: 12px;
-    background: rgba(var(--noti-bg), 0.60);
+    background: rgba(var(--noti-bg), 0.65);
 }
 .widget-dnd label {
     font-size: 13px;
@@ -134,7 +76,7 @@
 }
 
 .widget-mpris {
-    margin: 6px 6px;
+    margin: 4px 6px 8px 6px;
 }
 .widget-mpris .widget-mpris-player {
     border-radius: 14px;

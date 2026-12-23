@@ -213,7 +213,7 @@ def generate_palette_files(out: Path, name: str, p: dict):
   --rice-yellow: #{p['yellow']};
   --rice-base: #{p['base']};
   --rice-surface: #{p['surface']};
-  --rice-sheen: {rgba(p['fg'], '0.09')};
+  --rice-sheen: {sheen};
   --border-radius: 14px;
 }}
 """)
@@ -224,20 +224,19 @@ def generate_palette_files(out: Path, name: str, p: dict):
     ) + ''.join(
         f'@define-color wofi_{tok} {rgba(p[key], alpha)};\n'
         for tok, key, alpha in [
-            ('bg', 'base', '0.88'),
-            ('input_bg', 'deep', '0.82'),
+            ('bg', 'base', '0.88' if not is_light else '0.92'),
+            ('input_bg', 'deep', '0.82' if not is_light else '0.88'),
             ('border', 'accent', '0.70'),
             ('input_border', 'edge', '0.65'),
             ('divider', 'edge', '0.40'),
             ('hover', 'surface', '0.65'),
             ('selected', 'accent', '0.22'),
             ('focus_ring', 'accent', '0.35'),
-            ('sheen', 'fg', '0.09'),
         ]
-    )
+    ) + f'@define-color wofi_sheen {sheen};\n'
     (out / 'wofi.css').write_text(wofi_colors + """
 * {
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", sans-serif;
     font-size: 14px;
     outline-style: none;
 }
@@ -348,9 +347,9 @@ window {
     padding: 10px 20px;
     border-radius: 16px;
     border: 2px solid {rgba(p['accent'], '0.68')};
-    background-color: {rgba(p['base'], '0.88')};
+    background-color: {rgba(p['base'], '0.88' if not is_light else '0.92')};
     background-image: none;
-    box-shadow: inset 0 1px 0 {rgba(p['fg'], '0.09')};
+    box-shadow: inset 0 1px 0 {sheen};
 }}
 
 window#osd #container {{
@@ -362,7 +361,7 @@ window#osd #container {{
 window#osd image,
 window#osd label {{
     color: #{p['fg']};
-    font-family: "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", "Hack Nerd Font", sans-serif;
     font-size: 14px;
     font-weight: 700;
 }}
