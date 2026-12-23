@@ -24,7 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 try:
     import gi
+    gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
+    gi.require_version("Pango", "1.0")
     from gi.repository import Gdk, GLib, Gtk, Pango
 except Exception as err:
     subprocess.run(
