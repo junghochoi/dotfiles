@@ -53,14 +53,14 @@ hl.window_rule({
 })
 hl.window_rule({
     name = "float-rice-settings",
-    match = { class = "^rice-settings$" },
+    match = { class = "^(rice-settings|settings\\.py)$" },
     float = true,
     center = true,
     size = "940 620",
 })
 hl.window_rule({
     name = "float-rice-control-center",
-    match = { class = "^rice-control-center$" },
+    match = { class = "^(rice-control-center|control-center\\.py)$" },
     float = true,
     size = "360 520",
 })

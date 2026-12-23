@@ -7,9 +7,20 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import signal
 import subprocess
 import sys
 import tomllib
+
+PID_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-settings.pid"
+if PID_FILE.exists():
+    try:
+        old_pid = int(PID_FILE.read_text().strip())
+        if old_pid != os.getpid():
+            os.kill(old_pid, signal.SIGTERM)
+    except (ValueError, ProcessLookupError, PermissionError):
+        pass
+    PID_FILE.unlink(missing_ok=True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -173,8 +184,8 @@ scale slider {
 
 class SettingsApp(Gtk.Window):
     def __init__(self, initial_page="appearance"):
+        GLib.set_prgname("rice-settings")
         super().__init__(title="System Settings")
-        self.set_wmclass("rice-settings", "rice-settings")
         self.set_default_size(920, 620)
         self.set_position(Gtk.WindowPosition.CENTER)
 
@@ -667,13 +678,28 @@ class SettingsApp(Gtk.Window):
 
         nl = self._card("Night Light (hyprsunset)")
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        for lbl, args in [
-            ("Neutral (Off)", ["hyprctl", "hyprsunset", "identity"]),
-            ("Warm 4800K", ["hyprctl", "hyprsunset", "temperature", "4800"]),
-            ("Evening 4000K", ["hyprctl", "hyprsunset", "temperature", "4000"]),
-            ("Night 3400K", ["hyprctl", "hyprsunset", "temperature", "3400"]),
+        state_file = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-nightlight.state"
+
+        def apply_nl(temp):
+            def _work():
+                if temp is None:
+                    state_file.write_text("off\n")
+                    subprocess.run(["hyprctl", "hyprsunset", "identity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                else:
+                    state_file.write_text("on\n")
+                    if subprocess.call(["pgrep", "-x", "hyprsunset"], stdout=subprocess.DEVNULL) != 0:
+                        si.spawn(["hyprsunset", "-t", str(temp)])
+                    else:
+                        subprocess.run(["hyprctl", "hyprsunset", "temperature", str(temp)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            self._pool.submit(_work)
+
+        for lbl, temp in [
+            ("Neutral (Off)", None),
+            ("Warm 4800K", 4800),
+            ("Evening 4000K", 4000),
+            ("Night 3400K", 3400),
         ]:
-            row.pack_start(self._btn(lbl, lambda a=args: self._pool.submit(subprocess.run, a, check=False)), False, False, 0)
+            row.pack_start(self._btn(lbl, lambda t=temp: apply_nl(t)), False, False, 0)
         nl.pack_start(row, False, False, 0)
         box.pack_start(nl, False, False, 0)
         return scroll
@@ -786,9 +812,14 @@ def main():
     parser.add_argument("--page", default="appearance",
                         choices=("appearance", "network", "bluetooth", "sound", "displays", "input", "power", "system"))
     args = parser.parse_args()
+    PID_FILE.write_text(str(os.getpid()))
     win = SettingsApp(initial_page=args.page)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (win._on_destroy(), False)[1])
     win.show_all()
-    Gtk.main()
+    try:
+        Gtk.main()
+    finally:
+        PID_FILE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

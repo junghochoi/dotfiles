@@ -199,12 +199,11 @@ window {
 
 class ControlCenter(Gtk.Window):
     def __init__(self):
+        GLib.set_prgname("rice-control-center")
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.set_title("Control Center")
-        self.set_wmclass("rice-control-center", "rice-control-center")
         self.set_decorated(False)
         self.set_resizable(False)
-        self.set_app_paintable(True)
         visual = self.get_screen().get_rgba_visual()
         if visual:
             self.set_visual(visual)
@@ -627,8 +626,8 @@ class ControlCenter(Gtk.Window):
 
 def main():
     PID_FILE.write_text(str(os.getpid()))
-    signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit())
     win = ControlCenter()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (win.quit_app(), False)[1])
     win.show_all()
     try:
         Gtk.main()
