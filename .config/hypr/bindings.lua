@@ -25,7 +25,7 @@ bind("SUPER + SPACE", hl.dsp.exec_cmd("pkill -x wofi || wofi --show drun"), "App
 bind("SUPER + N", hl.dsp.exec_cmd("swaync-client -t -sw"), "Toggle notifications")
 bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("$HOME/.config/rice-apps/control-center.sh"), "Toggle Control Center")
 bind("SUPER + COMMA", hl.dsp.exec_cmd("$HOME/.config/rice-apps/settings.py"), "System Settings")
-bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Show keyboard shortcuts")
+bind("SUPER + F1", hl.dsp.exec_cmd("python3 ~/dotfiles/.config/hypr/keybindings.py"), "Toggle keyboard shortcuts")
 bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), "Toggle floating")
 bind("SUPER + P", hl.dsp.window.pseudo(), "Toggle pseudotiling")
 bind("SUPER + ALT + R", hl.dsp.layout("togglesplit"), "Toggle split")

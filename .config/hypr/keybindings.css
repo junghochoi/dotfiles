@@ -1,15 +1,27 @@
 @import url("../theme/active/colors.css");
 
-window {
-    background-color: @rice_base;
+#shortcuts, #shortcuts scrolledwindow, #shortcuts viewport {
+    background: @rice_base;
     color: @rice_fg;
-    border: 2px solid @rice_accent;
-    border-radius: 10px;
-    font-family: monospace;
-    font-size: 13px;
 }
-#outer-box { padding: 12px; }
-#input { margin-bottom: 10px; }
-#entry { padding: 6px; }
-#entry:selected { background-color: @rice_hover; }
-#text { color: @rice_fg; }
+#shortcuts label { color: @rice_fg; }
+#shortcuts #title { font-size: 18px; font-weight: bold; }
+#shortcuts #section {
+    color: @rice_accent;
+    font-weight: bold;
+    padding: 14px 8px 6px;
+}
+#shortcuts #binding {
+    font: 13px monospace;
+    padding: 6px 8px;
+}
+#shortcuts #binding:hover { background: @rice_surface; }
+#shortcuts entry, #shortcuts button {
+    background: @rice_surface;
+    color: @rice_fg;
+    border: 1px solid @rice_edge;
+    border-radius: 7px;
+    padding: 6px 10px;
+}
+#shortcuts entry:focus { border-color: @rice_accent; }
+#shortcuts button:hover { background: @rice_hover; }

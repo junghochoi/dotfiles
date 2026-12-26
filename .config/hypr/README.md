@@ -1,7 +1,7 @@
 # Personal Hyprland configuration
 
 Entry point: hyprland.lua. The existing ~/.config/hypr symlink points here.
-Super+F1 opens a searchable popup of essential live keybindings using keybindings.py and Wofi: window management, workspace management, moving windows between displays, then applications. Repeated directional and numbered bindings are grouped. Esc closes it; selecting a row does not execute the binding.
+Super+F1 toggles a searchable GTK window of live shortcuts. Press Esc or click Close to dismiss it. Switch focus normally to keep it open for reference. Searching never runs a shortcut.
 Migrated from ../../.archive_config/hypr; the archive is unchanged.
 
 - monitors.lua: archived 1440p/144 Hz external display at scale 1, laptop at scale 1.2 on its right.

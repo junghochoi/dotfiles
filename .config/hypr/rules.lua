@@ -129,3 +129,10 @@ hl.layer_rule({
     match = { namespace = "^selection$" },
     no_anim = true,
 })
+
+hl.window_rule({
+    name = "keyboard-shortcuts",
+    match = { title = "^Hyprland Shortcuts$" },
+    float = true,
+    center = true,
+})

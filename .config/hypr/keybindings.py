@@ -1,4 +1,4 @@
-"""Show live Hyprland bindings in a searchable, read-only Wofi popup."""
+"""Search live Hyprland bindings in a single read-only window."""
 import json
 from pathlib import Path
 import subprocess
@@ -58,15 +58,89 @@ def entries():
     return "\n".join(rows)
 
 
-if __name__ == "__main__":
-    listing = entries()
-    if "--list" in sys.argv:
-        print(listing)
-    else:
-        subprocess.run(
-            ["wofi", "--dmenu", "--conf", "/dev/null", "--style",
-             str(Path(__file__).with_suffix(".css")), "--cache-file", "/dev/null",
-             "--insensitive", "--sort-order", "default", "--width", "1000", "--height", "680",
-             "--location", "center", "--prompt", "Shortcuts — search · Esc closes"],
-            input=listing, text=True, stdout=subprocess.DEVNULL, check=False,
+def run_window():
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    def toggle(app):
+        windows = app.get_windows()
+        if windows:
+            windows[0].destroy()
+            return
+
+        css = Gtk.CssProvider()
+        css.load_from_path(str(Path(__file__).resolve().with_suffix(".css")))
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
+        window = Gtk.ApplicationWindow(application=app, title="Hyprland Shortcuts")
+        window.set_default_size(960, 620)
+        window.set_decorated(False)
+        window.set_name("shortcuts")
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=18)
+        window.add(box)
+        header = Gtk.Box(spacing=12)
+        box.pack_start(header, False, False, 0)
+        header.pack_start(Gtk.Label(label="Keyboard shortcuts", name="title"), False, False, 0)
+        search = Gtk.Entry(placeholder_text="Search shortcuts…")
+        header.pack_start(search, True, True, 0)
+        close = Gtk.Button(label="Close  ·  Esc")
+        close.connect("clicked", lambda *_: window.destroy())
+        header.pack_start(close, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow()
+        box.pack_start(scroll, True, True, 0)
+        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        scroll.add(rows)
+        groups = []
+        for line in entries().splitlines():
+            heading = line.startswith("──")
+            label = Gtk.Label(label=line.strip("─ ") if heading else line, xalign=0)
+            label.set_name("section" if heading else "binding")
+            rows.pack_start(label, False, False, 0)
+            if heading:
+                groups.append((label, []))
+            else:
+                groups[-1][1].append(label)
+        empty = Gtk.Label(label="No matching shortcuts")
+        rows.pack_start(empty, False, False, 0)
+
+        def filter_rows(entry):
+            terms = entry.get_text().casefold().split()
+            found = False
+            for section, items in groups:
+                visible = False
+                for item in items:
+                    text = (section.get_text() + " " + item.get_text()).casefold()
+                    match = all(term in text for term in terms)
+                    item.set_visible(match)
+                    visible |= match
+                section.set_visible(visible)
+                found |= visible
+            empty.set_visible(not found)
+            scroll.get_vadjustment().set_value(0)
+
+        def on_key(_, event):
+            if event.keyval == Gdk.KEY_Escape:
+                window.destroy()
+                return True
+            return False
+
+        search.connect("changed", filter_rows)
+        window.connect("key-press-event", on_key)
+        window.show_all()
+        filter_rows(search)
+        search.grab_focus()
+
+    app = Gtk.Application(application_id="local.hyprland.Shortcuts")
+    app.connect("activate", toggle)
+    return app.run([sys.argv[0]])
+
+
+if __name__ == "__main__":
+    if "--list" in sys.argv:
+        print(entries())
+    else:
+        sys.exit(run_window())
