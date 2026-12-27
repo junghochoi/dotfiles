@@ -60,15 +60,23 @@ bind("ALT + J", hl.dsp.workspace.move({ monitor = "-1" }), "Workspace to previou
 bind("ALT + K", hl.dsp.workspace.move({ monitor = "+1" }), "Workspace to next monitor")
 bind("SUPER + CTRL + H", hl.dsp.window.move({ monitor = "left" }), "Window to left monitor")
 bind("SUPER + CTRL + L", hl.dsp.window.move({ monitor = "right" }), "Window to right monitor")
+-- Already-visible workspaces can change monitor focus without a workspace event.
+local function focus_workspace(target)
+    return function()
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
+        hl.dispatch(hl.dsp.event("workspace-cue"))
+    end
+end
+
 for i = 1, 10 do
     local key = i % 10
-    bind("SUPER + " .. key, hl.dsp.focus({ workspace = i }), "Workspace " .. i)
+    bind("SUPER + " .. key, focus_workspace(i), "Workspace " .. i)
     bind("SUPER + CTRL + " .. key, hl.dsp.window.move({ workspace = i }), "Window to workspace " .. i)
 end
 bind("SUPER + S", hl.dsp.workspace.toggle_special("magic"), "Toggle scratchpad")
 bind("SUPER + CTRL + S", hl.dsp.window.move({ workspace = "special:magic" }), "Window to scratchpad")
-bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), "Next workspace")
-bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), "Previous workspace")
+bind("SUPER + mouse_down", focus_workspace("e+1"), "Next workspace")
+bind("SUPER + mouse_up", focus_workspace("e-1"), "Previous workspace")
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 

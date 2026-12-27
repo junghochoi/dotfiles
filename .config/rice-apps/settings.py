@@ -694,6 +694,14 @@ class SettingsApp(Gtk.Window):
                     val = f"{m.get('width')}x{m.get('height')} @ {int(round(m.get('refreshRate', 60)))}Hz · scale {m.get('scale', 1)}"
                     r, _ = self._kv(m.get("name", "?"), val)
                     mlist.pack_start(r, False, False, 0)
+                by_name = {m["name"]: m for m in mons}
+                if len(mons) == 2 and "eDP-1" in by_name:
+                    from display_layout import add_editor
+                    laptop = by_name["eDP-1"]
+                    ext = next(m for m in mons if m is not laptop)
+                    add_editor(mlist, ext, laptop, self._btn)
+                elif mons:
+                    mlist.pack_start(Gtk.Label(label="Connect one external display with the laptop screen active to arrange them.", xalign=0, wrap=True), False, False, 4)
                 mlist.show_all()
                 return False
             GLib.idle_add(_render)

@@ -136,3 +136,10 @@ hl.window_rule({
     float = true,
     center = true,
 })
+
+-- The cue owns its fade and should appear at full strength immediately.
+hl.layer_rule({
+    name = "workspace-cue",
+    match = { namespace = "^workspace-cue$" },
+    no_anim = true,
+})
