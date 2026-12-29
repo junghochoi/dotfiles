@@ -87,6 +87,7 @@ except Exception:
     GtkLayerShell = None
 
 import sysinfo as si
+from audio_picker import OutputPicker
 
 
 def _panel_top_margin():
@@ -171,6 +172,32 @@ window {
 .cc-pill-card.active {
     background-color: @rice_accent_glass;
     border-color: @rice_accent;
+}
+.cc-mute {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    color: @rice_muted;
+}
+.cc-mute:hover, .cc-mute:hover label { color: @rice_accent; }
+.cc-output {
+    background: @rice_deep_glass;
+    border: 1px solid @rice_border_glass;
+    border-radius: 10px;
+    box-shadow: none;
+    min-height: 0;
+    padding: 5px 7px;
+    color: @rice_fg;
+    font-size: 11px;
+}
+.cc-output:hover { border-color: @rice_accent; }
+.cc-output.primary {
+    background: @rice_accent_glass;
+    border-color: @rice_accent;
+    color: @rice_accent;
 }
 .cc-slider-title {
     font-family: "JetBrainsMono Nerd Font", "0xProto Nerd Font Propo", sans-serif;
@@ -296,8 +323,26 @@ class ControlCenter(Gtk.Window):
         self.connect("focus-out-event", self._on_focus_out)
         self.connect("destroy", lambda *_: self.quit_app())
 
-        # Populate live states asynchronously AFTER first frame renders
-        GLib.idle_add(self._start_async_refresh)
+        # Size the layer once, before Hyprland starts its fade. Never block
+        # the GTK thread or wait indefinitely for a desktop service.
+        self._waiting = {"outputs", "levels", "connections"}
+        self._open_timeout = GLib.timeout_add(100, self._present_panel)
+        self._pool.submit(self._fetch_outputs)
+        self._pool.submit(self._fetch_vol_dnd_media)
+        self._pool.submit(self._fetch_wifi_bt)
+
+    def _present_panel(self):
+        self._open_timeout = None
+        if not self._closed:
+            self._suppress_focus_until = time.monotonic() + 0.5
+            self.show_all()
+        return False
+
+    def _ready(self, section):
+        self._waiting.discard(section)
+        if not self._waiting and self._open_timeout is not None:
+            GLib.source_remove(self._open_timeout)
+            self._present_panel()
 
     def load_css(self):
         colors_path = Path.home() / ".config/theme/active/colors.css"
@@ -308,6 +353,9 @@ class ControlCenter(Gtk.Window):
         if self._closed:
             return
         self._closed = True
+        if self._open_timeout is not None:
+            GLib.source_remove(self._open_timeout)
+            self._open_timeout = None
         Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.css_provider)
         if not self.in_destruction():
             self.destroy()
@@ -356,6 +404,7 @@ class ControlCenter(Gtk.Window):
         s_lbl.get_style_context().add_class("cc-sub")
         s_lbl.set_ellipsize(Pango.EllipsizeMode.END)
         s_lbl.set_max_width_chars(12)
+        s_lbl.set_single_line_mode(True)
         tb.pack_start(t_lbl, False, False, 0)
         tb.pack_start(s_lbl, False, False, 0)
         inner.pack_start(circle, False, False, 0)
@@ -479,17 +528,19 @@ class ControlCenter(Gtk.Window):
         vol_card.get_style_context().add_class("cc-card")
         vh = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         self.mute_btn = Gtk.Button(label="  Sound")
-        self.mute_btn.get_style_context().add_class("cc-mini-btn")
+        self.mute_btn.get_style_context().add_class("cc-mute")
+        self.mute_btn.get_child().get_style_context().add_class("cc-slider-title")
+        self.mute_btn.set_tooltip_text("Mute or unmute sound")
         self.mute_btn.connect("clicked", lambda *_: self._toggle_mute())
         self.vol_pct = Gtk.Label(label="…", xalign=1)
         self.vol_pct.get_style_context().add_class("cc-slider-pct")
         smore = Gtk.Button(label="")
-        smore.get_style_context().add_class("cc-mini-btn")
+        smore.get_style_context().add_class("cc-mute")
         smore.set_tooltip_text("Sound Settings")
         smore.connect("clicked", lambda *_: self._open_settings("sound"))
         vh.pack_start(self.mute_btn, False, False, 0)
-        vh.pack_end(smore, False, False, 0)
-        vh.pack_end(self.vol_pct, False, False, 4)
+        vh.pack_start(smore, False, False, 0)
+        vh.pack_end(self.vol_pct, False, False, 0)
         self.vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         self.vol_scale.set_draw_value(False)
         self.vol_scale.set_value(50)
@@ -497,6 +548,9 @@ class ControlCenter(Gtk.Window):
         self.vol_scale.connect("value-changed", self._on_volume)
         vol_card.pack_start(vh, False, False, 0)
         vol_card.pack_start(self.vol_scale, False, False, 0)
+        self.picker = OutputPicker(self._pool, self._fetch_vol_dnd_media, compact=True)
+        self.picker.set_size_request(-1, 28)
+        vol_card.pack_start(self.picker, False, False, 0)
         shell.pack_start(vol_card, False, False, 0)
 
         # Row 4: Now Playing (hidden automatically if idle!)
@@ -508,10 +562,12 @@ class ControlCenter(Gtk.Window):
         self.m_title.get_style_context().add_class("cc-title")
         self.m_title.set_ellipsize(Pango.EllipsizeMode.END)
         self.m_title.set_max_width_chars(21)
+        self.m_title.set_single_line_mode(True)
         self.m_artist = Gtk.Label(label="", xalign=0)
         self.m_artist.get_style_context().add_class("cc-sub")
         self.m_artist.set_ellipsize(Pango.EllipsizeMode.END)
         self.m_artist.set_max_width_chars(21)
+        self.m_artist.set_single_line_mode(True)
         mi.pack_start(self.m_title, False, False, 0)
         mi.pack_start(self.m_artist, False, False, 0)
         self.media_card.pack_start(mi, True, True, 0)
@@ -550,12 +606,13 @@ class ControlCenter(Gtk.Window):
 
         self.add(shell)
 
-    def _start_async_refresh(self):
-        if self._closed:
-            return False
-        # Fast D-Bus calls (~2ms) + parallel wpctl/swaync/playerctl probes
-        self._pool.submit(self._fetch_wifi_bt)
-        self._pool.submit(self._fetch_vol_dnd_media)
+    def _fetch_outputs(self):
+        GLib.idle_add(self._apply_outputs, si.audio_outputs())
+
+    def _apply_outputs(self, devices):
+        if not self._closed:
+            self.picker.populate(devices)
+            self._ready("outputs")
         return False
 
     def _fetch_wifi_bt(self):
@@ -580,6 +637,7 @@ class ControlCenter(Gtk.Window):
         self.wifi_sub.set_text(w_sub)
         self._set_circle(self.bt_circle, bt_on, "on-alt")
         self.bt_sub.set_text(bt_sub)
+        self._ready("connections")
         return False
 
     def _fetch_vol_dnd_media(self):
@@ -611,6 +669,7 @@ class ControlCenter(Gtk.Window):
             self.media_card.show_all()
         else:
             self.media_card.hide()
+        self._ready("levels")
         return False
 
     def _toggle_wifi(self):
@@ -705,7 +764,6 @@ def toggle():
         window = None
         return b"closed"
     window = ControlCenter()
-    window.show_all()
     return b"opened"
 
 

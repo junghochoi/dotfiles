@@ -1,5 +1,6 @@
 """Fast, zero-bloat D-Bus + /sys hardware backend shared by Control Center and System Settings."""
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -274,3 +275,72 @@ def get_media():
     title = parts[1] if len(parts) > 1 and parts[1] else "Unknown title"
     artist = parts[2] if len(parts) > 2 and parts[2] else status
     return {"playing": status == "Playing", "title": title, "artist": artist}
+
+
+def _displays_disconnected():
+    # SOF can expose every HDMI sink even when no cable is plugged in.
+    paths = [p for p in Path("/sys/class/drm").glob("card*-*/status")
+             if not re.search(r"-(eDP|LVDS|DSI)-", p.parent.name)]
+    try:
+        return bool(paths) and all(p.read_text().strip() == "disconnected" for p in paths)
+    except OSError:
+        return False
+
+
+def audio_outputs():
+    """List usable sinks, keeping the selected device visible during hotplug."""
+    import json
+    try:
+        sinks = json.loads(run_out(["pactl", "-f", "json", "list", "sinks"]))
+    except ValueError:
+        return []
+    current = run_out(["pactl", "get-default-sink"])
+    no_display = _displays_disconnected()
+    outputs = []
+    for sink in sinks:
+        name = sink["name"]
+        selected = name == current
+        ports = sink.get("ports") or []
+        if not selected and ports and all(
+                port.get("availability") in ("no", "not available", "unavailable")
+                for port in ports):
+            continue
+        label = sink.get("description") or name
+        icon = ""
+        if name.startswith("bluez"):
+            icon = ""
+        elif name.startswith("alsa_output.pci-"):
+            hdmi = re.search(r"hdmi[ -]?(\d+)", name + " " + label, re.I)
+            if hdmi:
+                if no_display and not selected:
+                    continue
+                label = "Display Audio " + hdmi[1]
+                icon = ""
+            elif "headphone" in name.lower() or "headphone" in label.lower():
+                label, icon = "Headphones", ""
+            elif "speaker" in name.lower() or "speaker" in label.lower():
+                label = "Speakers"
+        outputs.append((name, label, icon, selected))
+    return outputs
+
+
+def select_output(name):
+    """Set the default and route currently playing streams to it."""
+    def pactl(*args):
+        return subprocess.check_output(["pactl", *args], text=True, timeout=3,
+                                       stderr=subprocess.DEVNULL)
+    try:
+        pactl("set-default-sink", name)
+    except (OSError, subprocess.SubprocessError):
+        return "Couldn’t switch output"
+    try:
+        streams = pactl("list", "short", "sink-inputs")
+        for line in streams.splitlines():
+            try:
+                pactl("move-sink-input", line.split()[0], name)
+            except subprocess.CalledProcessError:
+                # Streams can end or be pinned to a specific device.
+                continue
+    except (OSError, subprocess.SubprocessError):
+        return "Check playback in Sound Settings"
+    return ""

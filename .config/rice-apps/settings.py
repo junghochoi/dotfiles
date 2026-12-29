@@ -39,6 +39,7 @@ except Exception as err:
     raise SystemExit(1)
 
 import sysinfo as si
+from audio_picker import OutputPicker
 
 
 CSS_TEMPLATE = """
@@ -613,7 +614,7 @@ class SettingsApp(Gtk.Window):
     # --- 4. Sound ---
 
     def _page_sound(self):
-        scroll, box = self._page_shell("Sound & Audio", "PipeWire output and microphone levels.")
+        scroll, box = self._page_shell("Sound & Audio", "Choose where sound plays and adjust volume and microphone levels.")
         card = self._card("Volume")
         sliders = {}
         for title, target in [("Output Volume", "@DEFAULT_AUDIO_SINK@"), ("Microphone", "@DEFAULT_AUDIO_SOURCE@")]:
@@ -658,6 +659,9 @@ class SettingsApp(Gtk.Window):
                 )
             s.connect("value-changed", on_slide)
 
+        outputs = self._card("Sound Output")
+        outputs.pack_start(OutputPicker(self._pool, _populate), False, False, 0)
+        box.pack_start(outputs, False, False, 0)
         self._pool.submit(_populate)
 
         def toggle_mute(tgt):
