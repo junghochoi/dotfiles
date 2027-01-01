@@ -97,6 +97,7 @@ window#waybar.empty #window {
     transition: background-color 120ms ease, color 120ms ease;
 }
 
+#custom-kanata,
 #custom-ime {
     font-size: 11px;
     font-weight: 800;
@@ -107,6 +108,8 @@ window#waybar.empty #window {
     color: @rice_fg;
     border: 1px solid @rice_border_glass;
 }
+#custom-kanata.switching { color: @rice_cyan; }
+#custom-kanata.gaming,
 #custom-ime.ko {
     background: @rice_accent_glass;
     color: @rice_accent;

@@ -16,6 +16,7 @@
         "clock"
     ],
     "modules-right": [
+        "custom/kanata",
         "custom/ime",
         "pulseaudio",
         "network",
@@ -26,6 +27,13 @@
         "custom/notifications",
         "custom/power"
     ],
+    "custom/kanata": {
+        "exec": "python3 ~/.config/waybar/kanata.py",
+        "on-click": "python3 ~/.config/waybar/kanata.py cycle",
+        "return-type": "json",
+        "exec-on-event": false,
+        "restart-interval": 2
+    },
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",

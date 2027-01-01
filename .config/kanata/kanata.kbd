@@ -6,7 +6,7 @@
 (defsrc
   a s d f
   j k l ;
-  caps
+  caps f12
 )
 
 (defvar
@@ -34,5 +34,12 @@
 (deflayer base
   @a-mod @s-mod @d-mod @f-mod
   @j-mod @k-mod @l-mod @;-mod
-  @escctrl
+  @escctrl (switch (lctl rctl) (layer-switch gaming) break () f12 break)
+)
+
+;; Ctrl + F12 toggles gaming mode.
+(deflayer gaming
+  a s d f
+  j k l ;
+  lctl (switch (lctl rctl) (layer-switch base) break () f12 break)
 )
