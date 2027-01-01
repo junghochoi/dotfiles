@@ -30,8 +30,8 @@
   escctrl (tap-hold $tap-time $hold-time-short esc lctl)
 )
 
-;; Base layer
-(deflayer base
+;; Coding layer
+(deflayer coding
   @a-mod @s-mod @d-mod @f-mod
   @j-mod @k-mod @l-mod @;-mod
   @escctrl (switch (lctl rctl) (layer-switch gaming) break () f12 break)
@@ -41,5 +41,12 @@
 (deflayer gaming
   a s d f
   j k l ;
-  lctl (switch (lctl rctl) (layer-switch base) break () f12 break)
+  lctl (switch (lctl rctl) (layer-switch coding) break () f12 break)
+)
+
+;; Use Waybar to leave Basic so every key passes through unchanged.
+(deflayer basic
+  a s d f
+  j k l ;
+  caps f12
 )

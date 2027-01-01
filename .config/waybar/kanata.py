@@ -7,15 +7,18 @@ import sys
 import time
 from pathlib import Path
 
-LAYERS = {"base": "Normal", "gaming": "Gaming"}
+LAYERS = {"coding": "Coding", "gaming": "Gaming", "basic": "Basic"}
+NEXT_LAYER = {"coding": "gaming", "gaming": "basic", "basic": "coding"}
 
 
 def show(state):
-    label = LAYERS.get(state, "Switching…" if state == "switching" else "Offline")
-    hint = "Click or press Ctrl + F12 to switch layouts"
+    label = LAYERS.get(state, "Offline")
+    hint = "Click to switch to " + LAYERS[NEXT_LAYER[state]] if state in LAYERS else label
+    if state in ("coding", "gaming"):
+        hint += "\nCtrl + F12 toggles Coding and Gaming"
     if state == "off":
         hint = "Cannot reach Kanata"
-    print(json.dumps({"text": "  " + label, "class": state, "tooltip": hint}), flush=True)
+    print(json.dumps({"text": "  " + label.ljust(6, "\u2007"), "class": state, "tooltip": hint}), flush=True)
 
 
 def watch(server, clicks):
@@ -39,7 +42,7 @@ def watch(server, clicks):
                 if "CurrentLayerName" in event:
                     name = event["CurrentLayerName"]["name"]
                 if name in LAYERS and (not pending or name == pending or "CurrentLayerName" in event):
-                    if layer != name or pending:
+                    if layer != name:
                         show(name)
                     layer, pending, deadline = name, None, None
         if clicks in ready:
@@ -48,8 +51,7 @@ def watch(server, clicks):
             except BlockingIOError:
                 continue
             if layer and not pending:
-                pending = "gaming" if layer == "base" else "base"
-                show("switching")
+                pending = NEXT_LAYER[layer]
                 deadline = time.monotonic() + 2
                 for command in ({"ChangeLayer": {"new": pending}}, {"RequestCurrentLayerName": {}}):
                     server.sendall(json.dumps(command).encode() + b"\n")

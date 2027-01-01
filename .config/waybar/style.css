@@ -108,8 +108,6 @@ window#waybar.empty #window {
     color: @rice_fg;
     border: 1px solid @rice_border_glass;
 }
-#custom-kanata.switching { color: @rice_cyan; }
-#custom-kanata.gaming,
 #custom-ime.ko {
     background: @rice_accent_glass;
     color: @rice_accent;
